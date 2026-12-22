@@ -5,7 +5,7 @@
   "type": "module",
   "engines": {"node": ">=22"},
   "scripts": {
-    "lint": "html-validate index.html && stylelint 'css/*.css' && eslint sw.js js/vault-v4.js scripts/*.mjs tests/e2e/*.js playwright.config.js && node scripts/check-inline.mjs",
+    "lint": "html-validate index.html && stylelint 'css/*.css' && eslint sw.js js/vault-v4.js js/vault-v5.js scripts/*.mjs tests/e2e/*.js playwright.config.js && node scripts/check-inline.mjs",
     "build": "node scripts/build.mjs",
     "test": "playwright test",
     "serve": "node scripts/serve.mjs"
