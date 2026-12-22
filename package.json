@@ -5,9 +5,9 @@
   "type": "module",
   "engines": {"node": ">=22"},
   "scripts": {
-    "lint": "html-validate index.html && stylelint 'css/*.css' && eslint sw.js js/vault-v4.js js/vault-v5.js scripts/*.mjs tests/e2e/*.js playwright.config.js && node scripts/check-inline.mjs",
+    "lint": "html-validate index.html && stylelint 'css/*.css' && eslint sw.js js/vault-v4.js js/vault-v5.js js/vault-campaign-*.js tests/*.test.mjs scripts/*.mjs tests/e2e/*.js playwright.config.js && node scripts/check-inline.mjs",
     "build": "node scripts/build.mjs",
-    "test": "playwright test",
+    "test": "node --test tests/*.test.mjs && playwright test",
     "serve": "node scripts/serve.mjs"
   },
   "devDependencies": {
