@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 const prefix = 'nitzanim_v1_';
 const complete = `${prefix}station01_complete`;
@@ -7,6 +8,8 @@ const startKey = `${prefix}start_time`;
 const other = `${prefix}station02_complete`;
 const manifesto = `${prefix}station03_manifesto`;
 const scope = './';
+const syntheticPin = '6042';
+const fixtureDigest = createHash('sha256').update(syntheticPin).digest('hex');
 const next = 'https://nitzanim-learning.github.io/nitzanim-race-hub/';
 const photo = 'https://nitzanim-learning.github.io/nitzanim-race-02-group-photo/';
 const test = base.extend({
@@ -19,6 +22,13 @@ const test = base.extend({
       const allowed = new URL(baseURL).origin;
       await page.context().route('**/*', route => new URL(route.request().url()).origin === allowed ? route.continue() : route.abort());
     }
+    await page.route('**/js/race-assist.js', async route => {
+      const response = await route.fetch({ maxRedirects: 0 });
+      const source = await response.text();
+      const body = source.replace(/(const digest = ')[a-f0-9]{64}/, `$1${fixtureDigest}`);
+      expect(response.ok() && body !== source).toBeTruthy();
+      await route.fulfill({ response, body });
+    });
     await page.routeWebSocket(/^wss:\/\/[^/]+\.supabase\.(co|in|com)\//, () => {});
     await page.context().route(/^https:\/\/[^/]+\.supabase\.(co|in|com)\//, route => {
       const request = route.request();
@@ -83,7 +93,7 @@ test('short press does not open staff gate; a long press does; wrong code change
   await expect(page.getByRole('alert')).toHaveText('הקוד לא מתאים. נסי שוב.');
   expect(await page.evaluate(key => localStorage.getItem(key), complete)).toBeNull();
   await axe(page);
-  await page.locator('#staff-pin').fill('2912');
+  await page.locator('#staff-pin').fill(syntheticPin);
   await page.getByRole('button', { name: 'אישור מדריכה' }).click();
   if (await page.locator('#staff-release').isVisible()) await page.locator('#staff-release').click();
   await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
@@ -131,7 +141,7 @@ test('blocked local storage keeps gameplay available and explains the map status
 
 const demoPin = async page => {
   await page.locator('#help').click();
-  await page.locator('#staff-pin').fill('2912');
+  await page.locator('#staff-pin').fill(syntheticPin);
   await page.locator('#staff-form button[type=submit], #staff-form button.primary').click();
 };
 
@@ -155,6 +165,7 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   await expect(page.locator('#race-timer')).toBeVisible();
   await demoPin(page);
   await expect(page.locator('#staff-release')).toBeVisible();
+  await expect(page.locator('[data-station-practice]')).toBeHidden();
   await expect(page.locator('#pass')).toHaveCount(0);
   expect(posts).toEqual([]);
   await axe(page);
@@ -170,6 +181,22 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   await page.locator('#staff-release').click();
   await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
   await expect.poll(() => posts).toEqual([{ team_name: 'כינוי לבדיקה', station: 1 }]);
+  const practice = page.locator('[data-station-practice]');
+  const clockBefore = await page.evaluate(key => localStorage.getItem(key), startKey);
+  await expect(practice).toBeVisible();
+  await expect(practice.locator('summary')).toContainText('תרגול בלבד');
+  await practice.locator('summary').click();
+  await practice.locator('[data-practice-answer="false"]').first().click();
+  await expect(practice.locator('[data-practice-feedback]')).toContainText('עוד ניסיון');
+  await practice.locator('[data-practice-answer="true"]').click();
+  await expect(practice.locator('[data-practice-feedback]')).toContainText('נכון');
+  await practice.locator('[data-practice-skip]').click();
+  await expect(practice).not.toHaveAttribute('open', '');
+  await expect(practice.locator('summary')).toBeFocused();
+  await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
+  expect(await page.evaluate(key => localStorage.getItem(key), startKey)).toBe(clockBefore);
+  expect(posts).toHaveLength(1);
+
   await page.reload();
   await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
   expect(posts).toHaveLength(1);
@@ -265,5 +292,17 @@ test('joining the same room needs three distinct terminals before starting', asy
     await expect(terminal.getByRole('heading', { name: 'מפת התא' })).toBeVisible();
     await expect(terminal.locator('#quick-offline, #local-start')).toHaveCount(0);
   }
+  const help = page.locator('#panel > .race-assist-button');
+  await help.click();
+  const dialog = page.locator('.race-assist-dialog');
+  await dialog.locator('input').fill('1111');
+  await dialog.locator('button[type=submit]').click();
+  await expect(dialog.getByRole('status')).toContainText('הקוד לא מתאים');
+  await expect(page.locator('#mission-index')).toHaveText('מנעול 1 מתוך 9');
+  await dialog.locator('input').fill(syntheticPin);
+  await dialog.locator('button[type=submit]').click();
+  await expect(dialog).toBeHidden();
+  for (const terminal of [page, ...peers]) await expect(terminal.locator('#mission-index')).toHaveText('מנעול 2 מתוך 9');
+  expect(await page.evaluate(key => localStorage.getItem(key), complete)).toBeNull();
   for (const peer of peers) await peer.close();
 });
