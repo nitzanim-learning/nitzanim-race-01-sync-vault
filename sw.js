@@ -1,11 +1,12 @@
 const PREFIX = 'nitzanim-vault-01-shell-';
-const CACHE = `${PREFIX}v6`;
+const CACHE = `${PREFIX}v7`;
 const ROOT = new URL('./', self.location.href);
 const INDEX = new URL('index.html', ROOT).href;
 const shell = [
-  ROOT.href, INDEX, 'realtime-config.js', 'data/sync-vault.json',
+  ROOT.href, INDEX, 'realtime-config.js', 'data/vault-campaign.json',
   'css/tokens.css?v=4', 'css/vault-v4.css?v=4', 'js/vault-v4.js?v=4',
-  'css/vault-v5.css?v=5', 'js/vault-v5.js?v=5', 'css/fonts/secular-one-hebrew.woff2', 'assets/nitzi.svg',
+  'css/vault-v5.css?v=5', 'js/vault-campaign-chrome.js', 'css/vault-campaign.css',
+  'js/vault-campaign-state.js', 'js/vault-campaign-room.js', 'js/vault-campaign-missions.js', 'js/vault-campaign-ui.js', 'css/fonts/secular-one-hebrew.woff2', 'assets/nitzi.svg',
   'css/fonts/fira-code-latin-400-normal.woff2', 'assets/route.svg',
 ].map(path => new URL(path, ROOT).href);
 const resilientPaths = new Set(shell);
