@@ -1,0 +1,10 @@
+button.race-assist-button { display: inline-flex; align-items: center; min-block-size: 44px; margin-block: .4rem; padding: .22rem .52rem; border: 1px solid currentcolor; border-radius: .38rem; color: inherit; background: transparent; font: inherit; font-size: .91rem; font-weight: 700; cursor: pointer; }
+button.race-assist-button[hidden] { display: none; }
+.race-assist-dialog { width: min(27rem, calc(100vw - 1.25rem)); max-height: calc(100vh - 2rem); margin: auto; padding: 1rem; overflow-y: auto; box-sizing: border-box; border: 2px solid #49758f; border-radius: .7rem; background: #102840; color: #f3fbff; }
+.race-assist-dialog::backdrop { background: #050f22bd; }
+.race-assist-dialog h2 { color: inherit; margin: 0; }
+.race-assist-dialog label { display: block; font-weight: 750; }
+.race-assist-dialog input { display: block; width: 7rem; min-block-size: 44px; color: #142337; background: #fff; font: inherit; }
+.race-assist-dialog button { min-block-size: 44px; margin-inline-end: .4rem; margin-block-start: .4rem; padding: .28rem .5rem; border: 1px solid #456fa0; border-radius: .4rem; color: #132440; background: #edf7ff; font: inherit; font-weight: 750; cursor: pointer; }
+.race-assist-dialog :focus-visible, .race-assist-button:focus-visible { outline: 3px solid #53c0f8; outline-offset: 2px; }
+.race-assist-dialog [role='status'] { color: #ffe09b; margin: .35rem 0; }
