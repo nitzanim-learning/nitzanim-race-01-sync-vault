@@ -282,7 +282,27 @@ if(!D()&&O?.state?.stage==="FALLBACK_STAFF"&&!O.state.v5Rhythm){
 }pulseCompleted=O?.state?.version===1&&O.state.message==="opened"&&["FALLBACK_STAFF","UNLOCKED"].includes(O.state.stage);!D()&&O?.mode==="room"&&/^[A-Z]{4}$/.test(O.room)?(u=O.state?.version===1?O.state:Q(),T=O.role||"",We(O.room,!0),u.stage!=="ROLE_SELECT"&&(_=u.stage)):!D()&&O?.mode==="offline"&&O.state?.version===1?(v="offline",u={...O.state,deadline:0,launch:0,stable:0,presses:{}},_=u.stage):!D()&&O?.screen==="OFFLINE_INTRO"&&(_="OFFLINE_INTRO");G();initRaceChrome();setInterval(Hn,110);var ee=d("#radar"),k=ee.getContext("2d"),Tt=matchMedia("(prefers-reduced-motion: reduce)").matches,qn=Array.from({length:64},(e,t)=>({angle:t*2.399,dist:30+t*31%122,size:1+t%3,color:t%3?"#77ffcb":"#a0dbff"}));let radarInView=true;
 if("IntersectionObserver" in window)new IntersectionObserver(([entry])=>{radarInView=entry.isIntersecting;},{rootMargin:"48px"}).observe(ee);
 function Pt(e){if(u.stage==="LOCK_1_SYNC"&&Ke(e),k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRect(),n=Math.min(2,devicePixelRatio||1),s=t.width,r=t.height;(ee.width!==Math.round(s*n)||ee.height!==Math.round(r*n))&&(ee.width=Math.round(s*n),ee.height=Math.round(r*n)),k.setTransform(n,0,0,n,0,0),k.clearRect(0,0,s,r);let i=I==="LOCK_1_SYNC",o=i?j[T]??j.A??.5:.5;k.strokeStyle="#66bdd629",k.lineWidth=1,k.beginPath();for(let f=8;f<s;f+=20)k.moveTo(f,0),k.lineTo(f,r);for(let f=8;f<r;f+=20)k.moveTo(0,f),k.lineTo(s,f);k.stroke();let a=s*.57,c=r*.49;k.strokeStyle="#76f9c74d";for(let f of[18,32,46,64])k.beginPath(),k.arc(a,c,f,0,Math.PI*2),k.stroke();let h=(Tt?0:e/740)*1.1,g=k.createRadialGradient(a,c,0,a,c,96);g.addColorStop(0,"#9dffcd33"),g.addColorStop(1,"#9dffcd00"),k.fillStyle=g,k.beginPath(),k.moveTo(a,c),k.arc(a,c,96,h,h+.52),k.fill();for(let[f,p]of[[0,"#5af2c4"],[1,"#56a9cd"]]){k.strokeStyle=p,k.lineWidth=f?1:1.8,k.beginPath();for(let b=0;b<=s;b+=2){let m=.16+.88*Math.sin(Math.PI*b/s)**3,E=c+Math.sin(b*.064+h*(f?1:-1))*(13+o*17)*m+Math.sin(b*.143+h*.58)*3;k[b?"lineTo":"moveTo"](b,E+f*14)}k.stroke()}if(Se&&!Tt){let f=(e-Se)/1500;if(f>=0&&f<1)for(let p of qn)k.globalAlpha=1-f,k.fillStyle=p.color,k.fillRect(a+Math.cos(p.angle)*p.dist*f,c+Math.sin(p.angle)*p.dist*f,p.size,p.size),k.globalAlpha=1}}requestAnimationFrame(Pt)}requestAnimationFrame(Pt);"serviceWorker"in navigator&&navigator.serviceWorker.register("./sw.js").catch(()=>{});
-</script></head>
+</script>
+<style>
+  .race-finish-link {
+    display: inline-flex;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    align-items: center;
+    margin-inline-start: .5rem;
+    padding-inline: .35rem;
+    color: var(--green);
+    text-decoration: underline;
+    text-underline-offset: .22em;
+    font-weight: 700;
+    vertical-align: middle;
+  }
+
+  .race-finish-burst { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+  .race-finish-burst span { position: absolute; width: 8px; height: 4px; clip-path: inset(0 round 1px); }
+  @media (prefers-reduced-motion: reduce) { .race-finish-burst { display: none; } }
+</style>
+</head>
 <body><button id="race-splash" type="button" hidden aria-label="דלגו על מסך הפתיחה"><img src="./assets/nitzi.svg" alt="" width="96" height="96"><span>כספת ניצנים</span><small>נגיעה לדילוג</small></button><canvas id="pulse-confetti" hidden aria-hidden="true"></canvas><a class="skip" href="#game">דילוג למשימה</a><div class="frame"><header><button aria-label="סמל ניצנים. לחיצה ארוכה פותחת את שער המדריכה" id="logo" class="logo"><svg aria-hidden="true" viewBox="0 0 48 48"><path d="M24 3 44 14v20L24 45 4 34V14z"/><path d="M24 34V19m0 5c-9 0-12-4-12-10 8 0 12 4 12 10Zm0 4c9 0 12-4 12-10-8 0-12 4-12 10Z"/></svg></button><div class="identity"><b>מרוץ ניצנים</b><span>יום הנערה / תחנה 01</span></div><button aria-pressed="false" id="sound" class="quiet sound">סאונד <span aria-hidden="true">◔</span></button><time id="race-timer" aria-label="זמן שחלף במרוץ" dir="ltr" hidden></time></header>
 <main id="game"><div class="hero"><div class="intro"><p class="eyebrow"><i></i> תדר מבצעי / תיק 01</p><h1>כספת ניצנים<span>פיצוח הליבה</span></h1><p class="sub">חמישה מנעולים. לכל מסוף חלק אחר. רק ביחד תפתחו את הליבה.</p></div><div class="radar" aria-hidden="true"><canvas id="radar"></canvas><div class="corner tl"></div><div class="corner br"></div><small dir="ltr">NIZ / CORE 01</small></div></div>
 <section id="panel" class="panel" aria-label="מסוף משחק"><p>טוענת את מסוף המשחק…</p><div aria-hidden="true" class="station-placeholder"><i></i><i></i></div></section><div id="station-toast" role="status" aria-atomic="true"></div><p id="status" class="status" role="status"></p><button class="quiet" id="quick-offline" hidden>עברו למשחק בטלפון אחד</button><details class="route" id="route" data-route-state="loading">
@@ -309,7 +329,60 @@ function Pt(e){if(u.stage==="LOCK_1_SYNC"&&Ke(e),k&&radarInView&&!document.hidde
 <template id="lock5"><p class="eyebrow">מנעול 05 / קצב <span id="role-badge" class="badge"></span></p><h2>שומרות על הקצב</h2><p class="ux-now"><strong>מה עושים עכשיו</strong><span id="rhythm-action">לחצו על התחלת הקצב.</span></p><ol class="ux-steps"><li>ספרו יחד בקול מ־1 עד 5.</li><li>כולן מקישות יחד כשהמספרים 1, 2, 4 ו־5 נדלקים. ב־3 לא מקישות.</li><li>בטלפון אחד, בחרו מי לוחצת על כל כפתור.</li></ol><div data-pulse-slot></div><ol id="beat-sequence" aria-label="תבנית הקצב"><li data-slot="0"><span>1</span>טפ</li><li data-slot="1"><span>2</span>טפ</li><li data-slot="2"><span>3</span>שקט</li><li data-slot="3"><span>4</span>טפ</li><li data-slot="4"><span>5</span>טפ</li></ol><div id="rhythm-clock" class="clock pulse-clock">בהמתנה</div><div id="rhythm-controls" class="v5-actions"></div><p class="ux-requirement" id="rhythm-tap-need"></p><button type="button" id="rhythm-start" class="quiet" aria-describedby="rhythm-need">התחלת הקצב</button><p class="ux-requirement" id="rhythm-need"></p><p id="rhythm-result" class="readout" role="status"></p></template>
 <template id="fallback"><p class="eyebrow">אפשרות משחק / טלפון אחד</p><h2>משחקות בטלפון אחד</h2><p class="ux-now"><strong>מה עושים עכשיו</strong><span>לחצו על התחלת המשחק.</span></p><p>העבירו את הטלפון ביניכן לפי ההוראות בכל מנעול. בסוף בקשו מהמדריכה לאשר את המעבר.</p><div class="actions"><button class="primary" id="local-start">התחלת המשחק</button><button class="quiet" id="return">חזרה לחיבור מסופים</button></div></template>
 <template id="staff-end"><p class="eyebrow">מנעולים פתוחים / אישור מדריכה</p><h2>סיימתן את המנעולים</h2><p class="ux-now"><strong>מה עושים עכשיו</strong><span>קראו למדריכה.</span></p><p>הראו לה את המסך הזה. היא תאשר את המעבר ואז יופיעו קוד המעבר והאות.</p><div data-pulse-slot></div><button class="primary" id="approve">למדריכות: אישור מעבר</button></template>
-<template id="done"><div class="ux-completion"><p class="eyebrow"><i></i> תחנה 01 / הליבה פתוחה</p><div class="v5-success"><img src="./assets/nitzi.svg" alt="" width="58" height="58"><h2>סיימתן</h2></div><p class="ux-now"><strong>מה עושים עכשיו</strong><span>הראו למדריכה את קוד המעבר.</span></p><p id="pass-label">קוד מעבר לתחנה 01:</p><div id="pass" class="pass" dir="ltr" aria-labelledby="pass-label" role="group"></div><details class="v5-letter"><summary>שמרו את האות לסוף</summary><p>האות של תחנה 01 לקוד הסודי של המרוץ: <strong>נ</strong></p></details><a class="primary next" href="https://nitzanim-learning.github.io/nitzanim-race-02-group-photo/"><span class="ux-compat-prefix">עברו </span>לתחנה הבאה <span aria-hidden="true">←</span></a></div><details class="ux-more"><summary>עוד: עוצרות לדקה לשיחה</summary><aside class="discussion" aria-labelledby="discussion-title"><strong id="discussion-title">עוצרות לדקה לשיחה</strong><p id="discussion-question"></p></aside></details><button class="quiet" type="button" id="discussion-open">עוד: פתחו את שאלת השיחה בחלון</button><details id="simon-panel"><summary>עוד: מנעול סיימון (בונוס)</summary><p>צפו ברצף של אורות וסימנים, והקשיבו אם הסאונד מופעל. חזרו עליו ביחד, תור אחר תור.</p><div id="simon-signal" aria-live="polite">·</div><div class="simon-tiles"><button type="button" data-simon="0" disabled>אדום ●</button><button type="button" data-simon="1" disabled>כחול ▲</button><button type="button" data-simon="2" disabled>ירוק ■</button><button type="button" data-simon="3" disabled>צהוב ◆</button></div><div class="v5-actions"><button type="button" id="simon-start" class="quiet">רצף חדש</button><button type="button" id="simon-replay" class="quiet">הציגו שוב</button></div><p class="readout" id="simon-status" role="status"></p></details><div data-pulse-slot></div></template>
+<template id="done"><div class="ux-completion"><p class="eyebrow"><i></i> תחנה 01 / הליבה פתוחה</p><div class="v5-success"><img src="./assets/nitzi.svg" alt="" width="58" height="58"><h2>סיימתן</h2></div><p class="ux-now"><strong>מה עושים עכשיו</strong><span>הראו למדריכה את קוד המעבר.</span></p><p id="pass-label">קוד מעבר לתחנה 01:</p><div id="pass" class="pass" dir="ltr" aria-labelledby="pass-label" role="group"></div><details class="v5-letter"><summary>שמרו את האות לסוף</summary><p>האות של תחנה 01 לקוד הסודי של המרוץ: <strong>נ</strong></p></details><a class="primary next" href="https://nitzanim-learning.github.io/nitzanim-race-02-group-photo/"><span class="ux-compat-prefix">עברו </span>לתחנה הבאה <span aria-hidden="true">←</span></a> <a class="race-finish-link" href="https://nitzanim-learning.github.io/nitzanim-race-hub/">למסך הסיום במפת המרוץ</a></div><details class="ux-more"><summary>עוד: עוצרות לדקה לשיחה</summary><aside class="discussion" aria-labelledby="discussion-title"><strong id="discussion-title">עוצרות לדקה לשיחה</strong><p id="discussion-question"></p></aside></details><button class="quiet" type="button" id="discussion-open">עוד: פתחו את שאלת השיחה בחלון</button><details id="simon-panel"><summary>עוד: מנעול סיימון (בונוס)</summary><p>צפו ברצף של אורות וסימנים, והקשיבו אם הסאונד מופעל. חזרו עליו ביחד, תור אחר תור.</p><div id="simon-signal" aria-live="polite">·</div><div class="simon-tiles"><button type="button" data-simon="0" disabled>אדום ●</button><button type="button" data-simon="1" disabled>כחול ▲</button><button type="button" data-simon="2" disabled>ירוק ■</button><button type="button" data-simon="3" disabled>צהוב ◆</button></div><div class="v5-actions"><button type="button" id="simon-start" class="quiet">רצף חדש</button><button type="button" id="simon-replay" class="quiet">הציגו שוב</button></div><p class="readout" id="simon-status" role="status"></p></details><div data-pulse-slot></div></template>
 <template id="pulse-energy-template"><div class="pulse-energy"><div class="pulse-energy-heading"><span class="pulse-energy-label" id="pulse-energy-label">אנרגיית הצוות</span><bdi class="pulse-energy-output" dir="ltr" aria-hidden="true">0%</bdi></div><div class="pulse-energy-track" role="progressbar" aria-labelledby="pulse-energy-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-pulse-energy><div class="pulse-energy-fill" aria-hidden="true"></div></div></div></template>
 <article id="paper-vault" aria-labelledby="paper-title"><h1 id="paper-title">תחנה 01: כספת ניצנים על נייר</h1><p>שם צוות: ____________________</p><h2>01 · ייצוב תדרים</h2><p>בחרו שלוש מכוונות. כל אחת מסמנת בעיפרון את מרכז הפס שלה, ומחזיקה עליו יד ארבע שניות יחד עם השאר.</p><p class="paper-tunes" dir="ltr"><span>A</span><span>B</span><span>C</span></p><h2>02 · קוד מפוצל</h2><p>גזרו וחלקו למסופים שונים. קוראות בקול לפי הסדר ומקישות את המתח בנגיעה משותפת.</p><div class="paper-cut"><span>סדר: β α γ δ</span><span>α = 4</span><span>β = 7</span><span>γ = 2 · δ = 9</span></div><h2>03 · פולס משותף</h2><p>ספרו בקול 3, 2, 1, וטפחו יחד פעם אחת.</p><h2>04 · מנעול שרשרת</h2><p>גזרו את החוליות, חלקו בין המשתתפות והרכיבו סדר. כל חוליה מוסיפה ספרה.</p><div class="paper-cut"><span>שמש ← כוכב: 6</span><span>התחלה ← ירח: 5</span><span>כוכב ← ענן: 2</span><span>ירח ← שמש: 8</span></div><h2>05 · מנעול קצב</h2><p>טופחות יחד: 1 · 2 · שקט · 4 · 5. אחרי הצלחה, קוראות למדריכה.</p><p><strong>למדריכה:</strong> תשובות 7429 ו־5862. אחרי השאלה ״מתי היה לכן הכי קשה לסמוך אחת על השנייה, ומה עזר?״ מסרי NIZ-1K9 ואת האות נ.</p><p><strong>בונוס:</strong> מובילה בוחרת שלוש נקישות מתוך ארבעה מקומות על השולחן. האחרות חוזרות עליהן בתור. מוסיפות מקום אחד בכל סיבוב מוצלח.</p></article>
-<noscript>כדי להפעיל את התחנה, הפעילו JavaScript בדפדפן.</noscript></body></html>
+<noscript>כדי להפעיל את התחנה, הפעילו JavaScript בדפדפן.</noscript>
+<script>
+(() => {
+  const codeId = 'pass';
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const colors = ['#77ffcb', '#94dbf7', '#ffdd96'];
+  const codeAlreadyVisible = code => code && code.textContent.trim() && code.getClientRects().length;
+  function watch() {
+    // Restoring an already-visible result should not replay the burst.
+    if (codeAlreadyVisible(document.getElementById(codeId)) || motion.matches) return;
+    const observer = new MutationObserver(() => {
+      const code = document.getElementById(codeId);
+      if (!codeAlreadyVisible(code)) return;
+      observer.disconnect();
+      if (motion.matches || document.hidden || !Element.prototype.animate) return;
+      requestAnimationFrame(() => burst(code));
+    });
+    observer.observe(document.querySelector('main') || document.body, {
+      childList: true, subtree: true, characterData: true, attributes: true,
+      attributeFilter: ['hidden', 'class', 'style', 'open']
+    });
+  }
+  function burst(code) {
+    if (motion.matches || !codeAlreadyVisible(code)) return;
+    const rect = code.getBoundingClientRect();
+    const x = Math.max(48, Math.min(innerWidth - 48, rect.left + rect.width / 2));
+    const y = Math.max(72, Math.min(innerHeight - 56, rect.top + rect.height / 2));
+    const layer = document.createElement('div');
+    layer.className = 'race-finish-burst';
+    layer.setAttribute('aria-hidden', 'true');
+    document.body.append(layer);
+    const spread = Math.min(118, 50 + rect.width / 3);
+    for (let i = 0; i < 14; i++) {
+      const particle = document.createElement('span');
+      const angle = (i + .25) * Math.PI / 7;
+      const dx = Math.cos(angle) * (spread + i % 3 * 13);
+      const dy = Math.sin(angle) * (47 + i % 3 * 12);
+      particle.style.left = `${x}px`;
+      particle.style.top = `${y}px`;
+      particle.style.background = colors[i % colors.length];
+      layer.append(particle);
+      particle.animate([
+        { transform: 'translate(0, 0) scale(.25)', opacity: 0 },
+        { transform: `translate(${dx * .72}px, ${dy * .8}px) rotate(40deg)`, opacity: 1, offset: .38 },
+        { transform: `translate(${dx}px, ${dy + 24}px) rotate(125deg) scale(.6)`, opacity: 0 }
+      ], { duration: 980, delay: i % 4 * 19, easing: 'ease-out', fill: 'both' });
+    }
+    setTimeout(() => layer.remove(), 1080);
+  }
+  // Defer first inspection until the station's own startup scripts have run.
+  document.addEventListener('DOMContentLoaded', watch, { once: true });
+})();
+</script>
+</body></html>
