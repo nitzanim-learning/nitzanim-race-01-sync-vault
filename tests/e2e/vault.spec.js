@@ -17,9 +17,9 @@ const test = base.extend({
     if (!process.env.STATION_LIVE) {
       const allowed = new URL(baseURL).origin;
       await page.context().route('**/*', route => new URL(route.request().url()).origin === allowed ? route.continue() : route.abort());
-      await page.routeWebSocket('**/*', () => {});
     }
-    await page.context().route('**/rest/v1/race_progress*', route => {
+    await page.routeWebSocket(/^wss:\/\/[^/]+\.supabase\.(co|in|com)\//, () => {});
+    await page.context().route(/^https:\/\/[^/]+\.supabase\.(co|in|com)\//, route => {
       const request = route.request();
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS' };
       return request.method() === 'POST' ? route.fulfill({ status: 201, headers, body: '' }) : route.fulfill({ json: [], headers });
@@ -182,7 +182,7 @@ test('V5: Simon replays an incorrect sequence and opens the optional bonus; triv
   await page.clock.install();
   await page.addInitScript(() => { Math.random = () => 0; });
   await page.goto(scope);
-  test.skip(!await page.locator('#lock4').count(), 'V4 staging shell');
+  test.skip(!await page.locator('#mission').count(), 'V4 staging shell');
   await demoPin(page);
   await page.locator('#staff-release').click();
   await page.locator('#simon-panel summary').click();
@@ -260,7 +260,7 @@ test('joining the same room needs three distinct terminals before starting', asy
   for (const terminal of [page, ...peers]) await expect(terminal.locator('#start')).toBeEnabled({ timeout: 9000 });
   await page.locator('#start').click();
   for (const terminal of [page, ...peers]) {
-    await expect(terminal.getByRole('heading', { name: 'תפסו את הגל' })).toBeVisible();
+    await expect(terminal.getByRole('heading', { name: 'מפת התא' })).toBeVisible();
     await expect(terminal.locator('#quick-offline, #local-start')).toHaveCount(0);
   }
   for (const peer of peers) await peer.close();
