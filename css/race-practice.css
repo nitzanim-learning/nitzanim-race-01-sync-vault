@@ -1,0 +1,50 @@
+.race-practice {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  scroll-margin-block-start: 7rem;
+  margin-block: 1rem;
+  border: 1px solid #815fc2;
+  border-radius: 0.9rem;
+  padding: 0;
+  background: #1e1533;
+  color: #f8f4ff;
+  text-align: start;
+  line-height: 1.5;
+}
+
+.race-practice > summary {
+  display: list-item;
+  padding: 0.85rem 1rem;
+  cursor: pointer;
+  font-weight: 700;
+  color: #fff;
+}
+
+.race-practice > summary::marker { color: #d2adff; }
+.race-practice .race-practice-body { border-block-start: 1px solid #815fc2; padding: 1rem; }
+.race-practice .race-practice-body > p { margin-block: 0 0.75rem; color: inherit; font-weight: 400; }
+.race-practice .race-practice-note { color: #e3cef8; font-size: 0.92rem; }
+.race-practice .race-practice-items { display: grid; gap: 0.55rem; margin: 0 0 0.8rem; padding: 0; }
+.race-practice .race-practice-items > div { border-radius: 0.6rem; padding: 0.55rem 0.7rem; background: #302247; }
+.race-practice .race-practice-items dt { color: #efdcff; font-weight: 700; }
+.race-practice .race-practice-items dd { margin: 0; overflow-wrap: anywhere; }
+.race-practice .race-practice-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-block: 0.55rem; }
+.race-practice button {
+  min-height: 2.75rem;
+  max-width: 100%;
+  border: 1px solid #b693ee;
+  border-radius: 0.55rem;
+  padding: 0.4rem 0.75rem;
+  background: #35234c;
+  color: #fff;
+  font: inherit;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.race-practice button[aria-pressed="true"] { background: #5d3d85; border-color: #f3dfff; }
+.race-practice :is(button, summary):focus-visible { outline: 3px solid #f8d882; outline-offset: 2px; }
+.race-practice [role="status"]:empty { display: none; }
+.race-practice [role="status"] { font-weight: 700; }
