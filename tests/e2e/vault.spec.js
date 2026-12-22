@@ -98,62 +98,6 @@ test('short press does not open staff gate; a long press does; wrong code change
   await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
 });
 
-test('after the first load, reload with no connection and continue the local game', async ({ page, context }) => {
-  await page.goto(scope);
-  await expect(page.locator('#offline')).toBeVisible();
-  await waitForOfflineShell(page);
-  await page.locator('#offline').click();
-  await expect(page.locator('#local-start')).toBeVisible();
-  try {
-    await context.setOffline(true);
-    await page.reload();
-    await expect(page.locator('#local-start')).toBeVisible();
-    await page.locator('#local-start').click();
-    await expect(page.getByRole('heading', { name: 'תפסו את הגל' })).toBeVisible();
-    await page.reload();
-    await expect(page.getByRole('heading', { name: 'תפסו את הגל' })).toBeVisible();
-    await expect(page.locator('#status')).toContainText('אישור מדריכה');
-    await expect(page.locator('#pass')).toHaveCount(0);
-    await page.locator('#help').click();
-    await page.locator('#staff-pin').fill('2912');
-    await page.getByRole('button', { name: 'אישור מדריכה' }).click();
-    if (await page.locator('#staff-release').isVisible()) await page.locator('#staff-release').click();
-    await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
-  } finally { await context.setOffline(false); }
-});
-
-test('local pulse resets on a miss and keeps energy before staff approval', async ({ page }) => {
-  await page.clock.install();
-  await page.addInitScript(key => {
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ mode: 'offline', state: { stage: 'LOCK_3_PULSE', round: 3, seq: 3, group: ['A', 'B', 'C'], quorum: 3, degraded: false, stable: 0, deadline: 0, launch: 0, presses: {}, message: '', version: 1 } }));
-  }, `${prefix}station01_resume`);
-  await page.goto(scope);
-  const meter = page.getByRole('progressbar', { name:'אנרגיית הצוות' });
-  await expect(meter).toHaveAttribute('aria-valuenow', '0');
-  await page.locator('#pulse-start').evaluate(button => button.click());
-  await page.clock.runFor(4320);
-  await page.locator('[data-pulse=A]').evaluate(button => button.click());
-  await page.clock.runFor(130);
-  const v5 = !!await page.locator('#lock4').count();
-  await expect(meter).toHaveAttribute('aria-valuenow', v5 ? '26' : '33');
-  await page.clock.runFor(1500);
-  await expect(meter).toHaveAttribute('aria-valuenow', '0');
-  await page.locator('#pulse-start').evaluate(button => button.click());
-  await page.clock.runFor(4320);
-  await page.locator('[data-pulse]').evaluateAll(buttons => buttons.forEach(button => button.click()));
-  await expect(meter).toHaveAttribute('aria-valuenow', v5 ? '80' : '100');
-  if (v5) {
-    await expect(page.getByRole('heading', { name: 'מחברות את השרשרת' })).toBeVisible();
-    await expect(page.locator('#pulse-confetti')).toBeHidden();
-  } else {
-    await expect(page.locator('#pulse-confetti')).not.toHaveAttribute('hidden', '');
-    await expect(page.locator('#approve')).toBeVisible();
-  }
-  expect(await page.evaluate(key => localStorage.getItem(key), complete)).toBeNull();
-  await page.reload();
-  await expect(meter).toHaveAttribute('aria-valuenow', v5 ? '80' : '100');
-});
-
 test('audio is off initially, toggles from a gesture, and resets on refresh', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(scope);
@@ -170,36 +114,6 @@ test('audio is off initially, toggles from a gesture, and resets on refresh', as
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('local locks follow the intended order and split hints still work', async ({ page }) => {
-  await page.clock.install();
-  await page.goto(scope);
-  await page.locator('#offline').click();
-  await page.locator('#local-start').click();
-  await expect(page.getByRole('heading', { name:'תפסו את הגל' })).toBeVisible();
-  await page.clock.runFor(23_000);
-  await expect(page.getByRole('heading', { name:'כל מסוף רואה חלק אחר' })).toBeVisible();
-  const order = (await page.locator('#clues strong').textContent()).split(/\s*·\s*/);
-  const digits = {};
-  for (let i = 0; i < 2; i++) {
-    await page.locator('#clues button').click();
-    for (const info of await page.locator('#clues .clue').allTextContents()) {
-      const pair = info.match(/([αβγδ])\s*(\d)$/u);
-      if (pair) digits[pair[1]] = pair[2];
-    }
-  }
-  const code = order.map(symbol => digits[symbol]).join('');
-  expect(code).toMatch(/^\d{4}$/);
-  await page.locator('#retry').click();
-  await page.locator('#digits').fill(code);
-  await page.locator('#submit-digits').click();
-  await expect(page.locator('#split-msg')).not.toBeEmpty();
-  await page.locator('#voltage-buttons button').first().click();
-  await page.locator('#voltage-buttons button').last().click();
-  await page.clock.runFor(200);
-  await page.locator('#submit-digits').click();
-  await expect(page.getByRole('heading', { name:'שלוש, שתיים, אחת, פולס!' })).toBeVisible();
-  expect(await page.evaluate(key => localStorage.getItem(key), complete)).toBeNull();
-});
 
 test('blocked local storage keeps gameplay available and explains the map status', async ({ page }) => {
   await page.addInitScript(() => {
@@ -209,9 +123,9 @@ test('blocked local storage keeps gameplay available and explains the map status
   const map = await openMap(page);
   await expect(map).toHaveAttribute('data-route-state', 'error');
   await expect(map.locator('#route-state')).toContainText('המשחק עדיין זמין');
-  await page.locator('#offline').click();
-  await page.locator('#local-start').click();
-  await expect(page.getByRole('heading', { name:'תפסו את הגל' })).toBeVisible();
+  await expect(page.locator('#create')).toBeEnabled();
+  await page.locator('#create').click();
+  await expect(page.getByRole('heading', { name:'בחרו מסוף' })).toBeVisible();
 });
 
 const demoPin = async page => {
@@ -263,76 +177,6 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   await axe(page);
 });
 
-test('V5: split chain and four synchronized beats work after offline reload', async ({ page, context }) => {
-  await page.clock.install();
-  await page.goto(scope);
-  test.skip(!await page.locator('#lock4').count(), 'V4 staging shell');
-  // Warm the offline shell before reloading with the seeded lock state.
-  // An immediate first reload can race service-worker installation/claim.
-  await waitForOfflineShell(page);
-  await page.addInitScript(key => {
-    if (sessionStorage.getItem('v5TestChainSeed')) return;
-    sessionStorage.setItem('v5TestChainSeed', 'true');
-    localStorage.setItem(key, JSON.stringify({ mode: 'offline', state: { stage: 'LOCK_4_CHAIN', round: 8, seq: 8, group: ['A', 'B', 'C'], quorum: 3, degraded: false, stable: 0, deadline: 0, launch: 0, presses: {}, message: '', version: 1 } }));
-  }, `${prefix}station01_resume`);
-  await page.reload();
-  await waitForOfflineShell(page);
-  await context.setOffline(true);
-  try {
-    await page.reload();
-    await expect(page.locator('#race-global')).toBeHidden();
-    const pieces = new Map();
-    for (let i = 0; i < 3; i++) {
-      const rows = await page.locator('#chain-clues [data-from]').evaluateAll(nodes => nodes.map(node => [node.dataset.from, [node.dataset.to, node.querySelector('strong').textContent]]));
-      expect(rows.length).toBeGreaterThan(0);
-      expect(rows.length).toBeLessThan(4);
-      for (const [from, links] of rows) pieces.set(from, links);
-      await page.locator('#chain-next').click();
-    }
-    expect(pieces.size).toBe(4);
-    let key = 'התחלה', code = '';
-    for (let i = 0; i < 4; i++) { const [to, digit] = pieces.get(key); code += digit; key = to; }
-    await page.locator('#chain-digits').fill('0000');
-    await page.locator('#chain-form button').click();
-    await expect(page.locator('#chain-message')).toContainText('לא מתחברת');
-    await page.locator('#chain-digits').fill(code);
-    await page.locator('#chain-form button').click();
-    await expect(page.getByRole('heading', { name: 'שומרות על הקצב' })).toBeVisible();
-    await axe(page);
-    const beat = () => page.locator('[data-beat-role]').evaluateAll(buttons => buttons.forEach(button => { if (!button.disabled) button.click(); }));
-    await page.locator('#rhythm-start').evaluate(button => button.click());
-    await page.clock.runFor(4530);
-    await expect(page.locator('#rhythm-result')).toContainText('פספסתן');
-    await expect(page.locator('[data-pulse-energy]')).toHaveAttribute('aria-valuenow', '80');
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-    await page.locator('#rhythm-start').evaluate(button => button.click());
-    await page.clock.runFor(3590);
-    await beat();
-    await expect(page.locator('#rhythm-result')).toContainText('1 מתוך 4');
-    await page.clock.runFor(750);
-    await beat();
-    await expect(page.locator('#rhythm-result')).toContainText('2 מתוך 4');
-    await page.clock.runFor(750);
-    await expect(page.locator('#rhythm-clock')).toHaveText('שקט');
-    await expect(page.locator('[data-beat-role]').first()).toBeDisabled();
-    await page.clock.runFor(750);
-    await beat();
-    await page.clock.runFor(750);
-    await beat();
-    await expect(page.locator('#approve')).toBeVisible();
-    await expect(page.locator('[data-pulse-energy]')).toHaveAttribute('aria-valuenow', '100');
-    expect(await page.evaluate(key => localStorage.getItem(key), complete)).toBeNull();
-    await page.reload();
-    await expect(page.locator('[data-pulse-energy]')).toHaveAttribute('aria-valuenow', '100');
-    await page.clock.resume();
-    await page.locator('#approve').click();
-    await page.locator('#staff-pin').fill('2912');
-    await page.locator('#staff-form button.primary').click();
-    await page.locator('#staff-release').click();
-    await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
-  } finally { await context.setOffline(false); }
-});
-
 test('V5: Simon replays an incorrect sequence and opens the optional bonus; trivia can be skipped', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install();
@@ -362,4 +206,62 @@ test('V5: Simon replays an incorrect sequence and opens the optional bonus; triv
   await expect(page.locator('#trivia-feedback')).toContainText('בדיוק');
   await page.locator('#trivia-skip').click();
   await expect(page).toHaveURL(next);
+});
+
+test('rooms are the only entry, hints are progressive, and the cached shell gives offline guidance', async ({ page, context }) => {
+  await page.goto(scope);
+  await expect(page.getByRole('heading', { name: 'משחקות יחד ב־3 עד 4 טלפונים' })).toBeVisible();
+  await expect(page.locator('#create')).toBeEnabled();
+  await expect(page.locator('#offline, #quick-offline, #local-start')).toHaveCount(0);
+  await waitForOfflineShell(page);
+  await page.clock.install();
+  const hint = page.locator('#station-hint');
+  await page.locator('#room').fill('AB');
+  await page.clock.fastForward(90000);
+  await expect(hint).toBeHidden();
+  await page.locator('#room').fill('ABCD');
+  await page.clock.fastForward(90000);
+  await expect(hint).toBeHidden();
+  await page.clock.fastForward(91000);
+  await hint.locator('button').click();
+  await expect(hint.locator('[role=status]')).toContainText('רק היא');
+  await hint.locator('button').click();
+  await expect(hint.locator('[role=status]')).toContainText('מזינות את הקוד');
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#lobby-info')).toContainText('התחברו לרשת');
+  await expect(page.locator('#create')).toBeDisabled();
+  await expect(page.locator('#room-form button')).toBeDisabled();
+  await expect(page.locator('#help')).toBeVisible();
+});
+
+test('joining the same room needs three distinct terminals before starting', async ({ page, context }) => {
+  await context.routeWebSocket('**/*', () => {});
+  await page.addInitScript(() => sessionStorage.setItem('nitzanim_v1_vault_device', 'test-room-terminal-A'));
+  await page.goto(scope);
+  await page.locator('#create').click();
+  const code = await page.locator('#room-tag').textContent();
+  expect(code).toMatch(/^[A-Z]{4}$/);
+  await page.locator('[data-role=A]').click();
+  const peers = [];
+  for (const role of ['B', 'C']) {
+    await expect(page.locator('#start')).toBeDisabled();
+    const peer = await context.newPage(); peers.push(peer);
+    await peer.addInitScript(nextRole => {
+      sessionStorage.setItem('nitzanim_v5_station01_splash', '1');
+      sessionStorage.setItem('nitzanim_v1_vault_device', `test-room-terminal-${nextRole}`);
+    }, role);
+    await peer.goto(page.url());
+    await peer.locator('#room').fill(code);
+    await peer.locator('#room-form button').click();
+    await expect(peer.locator('#room-tag')).toHaveText(code);
+    await peer.locator(`[data-role=${role}]`).click();
+  }
+  for (const terminal of [page, ...peers]) await expect(terminal.locator('#start')).toBeEnabled({ timeout: 9000 });
+  await page.locator('#start').click();
+  for (const terminal of [page, ...peers]) {
+    await expect(terminal.getByRole('heading', { name: 'תפסו את הגל' })).toBeVisible();
+    await expect(terminal.locator('#quick-offline, #local-start')).toHaveCount(0);
+  }
+  for (const peer of peers) await peer.close();
 });
