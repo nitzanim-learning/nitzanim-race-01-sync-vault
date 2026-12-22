@@ -287,3 +287,46 @@ export function openDemo() {
   paint(0);
   dialog.showModal();
 }
+
+export function setupRoomHints(panel) {
+  const stages = {
+    LOBBY: ['החליטו מי פותחת את החדר. רק היא לוחצת על פתיחת חדר.', 'השאר פותחות את התחנה בטלפונים שלהן ומזינות את הקוד שמופיע אצל מי שפתחה את החדר.'],
+    ROLE_SELECT: ['בדקו שכל אחת בחרה מסוף שונה.', 'הכפתור להפעלת הכספת נפתח אחרי שלפחות שלושה מסופים שונים מוכנים.'],
+    LOCK_1_SYNC: ['כל אחת מסתכלת על המד שלה, ולא על הטלפון של מישהי אחרת.', 'אמרו בקול כשאתן בתוך האזור הירוק, כדי שהצוות ידע מתי לחכות ומתי לתקן.'],
+    LOCK_2_SPLIT_CODE: ['כל מסוף רואה מידע אחר. הקריאו בתור מה מופיע אצלכן.', 'סדרו את המידע לפי סדר הסימנים, ובקשו משתי משתתפות להחזיק את המתגים בזמן ההקלדה.'],
+    LOCK_3_PULSE: ['בחרו אחת שתספור בקול לפי הטיימר.', 'שאר המסופים ממתינים לחיווי על המסך ולוחצים יחד, לא ברגע שהטיימר מתחיל.'],
+    LOCK_4_CHAIN: ['קראו בקול את נקודת המוצא ואת היעד של כל חוליה.', 'כשחוליה מסתיימת בסמל, חפשו אצל מישהי אחרת חוליה שמתחילה באותו סמל.'],
+    LOCK_5_RHYTHM: ['תנו לאחת לספור בקול וכל השאר עוקבות אחרי הסימון במסך.', 'אם ניסיון התפספס, חכו לספירה מחדש ותרגלו יחד בקול לפני ההקשה.']
+  };
+  const block = make('div', ''); block.id = 'station-hint'; block.hidden = true;
+  const button = make('button', 'צריכות רמז?'); button.type = 'button'; button.className = 'quiet';
+  const text = make('p', ''); text.id = 'station-hint-text'; text.setAttribute('role', 'status');
+  button.setAttribute('aria-controls', text.id);
+  block.append(button, text);
+  let timer, step = 0, stage;
+  const arm = () => {
+    clearTimeout(timer);
+    if (stages[stage] && block.hidden) timer = setTimeout(() => { if (block.isConnected) block.hidden = false; }, 180000);
+  };
+  const sync = () => {
+    const next = panel.dataset.stage;
+    if (next === stage && block.parentNode === panel) return;
+    if (next !== stage) {
+      stage = next; step = 0; block.hidden = true;
+      button.textContent = 'צריכות רמז?'; text.textContent = ''; button.removeAttribute('aria-disabled'); arm();
+    }
+    if (stages[stage] && block.parentNode !== panel) panel.append(block);
+  };
+  button.addEventListener('click', () => {
+    const list = stages[stage];
+    if (!list || step >= list.length) return;
+    text.textContent = list[step++];
+    button.textContent = step === list.length ? 'קיבלתן שני רמזים' : 'רמז נוסף';
+    if (step === list.length) button.setAttribute('aria-disabled', 'true');
+  });
+  for (const type of ['click', 'input', 'pointerdown']) panel.addEventListener(type, event => {
+    if (!block.contains(event.target)) arm();
+  });
+  new MutationObserver(sync).observe(panel, { childList: true, attributes: true, attributeFilter: ['data-stage'] });
+  sync();
+}
