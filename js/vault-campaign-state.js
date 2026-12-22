@@ -1,7 +1,25 @@
 // Pure state for the multi-phone vault campaign. Transport and UI are separate.
-export const CAMPAIGN = 2;
-export const ROLES = Object.freeze(['A', 'B', 'C', 'D']);
+export const CAMPAIGN = 3;
+export const ROLES = Object.freeze(Array.from('ABCDEFGHIJKLMNOPQRST'));
 export const MISSION_COUNT = 9;
+export const MIN_TERMINALS = 2;
+export const MAX_TERMINALS = ROLES.length;
+const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const ROOM_SIZES = ROOM_ALPHABET.slice(0, MAX_TERMINALS - MIN_TERMINALS + 1);
+
+// The first letter carries the chosen size. Four independent letters keep
+// room codes as varied per group size as their predecessor was overall.
+export function roomCapacity(code) {
+  if (typeof code !== 'string' || code.length !== 5 || [...code].some(letter => !ROOM_ALPHABET.includes(letter))) return 0;
+  const capacity = ROOM_SIZES.indexOf(code[0]);
+  return capacity < 0 ? 0 : MIN_TERMINALS + capacity;
+}
+
+export function makeRoomCode(size, random) {
+  if (!Number.isInteger(size) || size < MIN_TERMINALS || size > MAX_TERMINALS || random?.length !== 4) return '';
+  const suffix = Array.from(random, value => ROOM_ALPHABET[value % ROOM_ALPHABET.length]).join('');
+  return ROOM_SIZES[size - MIN_TERMINALS] + suffix;
+}
 
 export function normalizeGroup(group) {
   if (!Array.isArray(group)) return [];
@@ -11,7 +29,7 @@ export function normalizeGroup(group) {
 export function vaultPartners(group, role) {
   const ordered = normalizeGroup(group);
   const i = ordered.indexOf(role);
-  if (ordered.length < 3 || i < 0) return null;
+  if (ordered.length < MIN_TERMINALS || i < 0) return null;
   return {
     clueFrom: ordered[(i + ordered.length - 1) % ordered.length],
     clueFor: ordered[(i + 1) % ordered.length],
@@ -20,14 +38,14 @@ export function vaultPartners(group, role) {
 
 export function createCampaign(group, seed) {
   const roles = normalizeGroup(group);
-  if (roles.length < 3 || !Number.isSafeInteger(seed) || seed < 0) return null;
+  if (roles.length < MIN_TERMINALS || !Number.isSafeInteger(seed) || seed < 0) return null;
   return { version: CAMPAIGN, seed, group: roles, mission: 0, revision: 0, accepted: {}, receipt: {} };
 }
 
 export function isCampaign(state) {
   if (!state || state.version !== CAMPAIGN || !Number.isSafeInteger(state.seed) || state.seed < 0) return false;
   const group = normalizeGroup(state.group);
-  return group.length >= 3 && group.every((role, i) => state.group[i] === role) && group.length === state.group.length &&
+  return group.length >= MIN_TERMINALS && group.every((role, i) => state.group[i] === role) && group.length === state.group.length &&
     Number.isInteger(state.mission) && state.mission >= 0 && state.mission <= MISSION_COUNT &&
     Number.isSafeInteger(state.revision) && state.revision >= 0 &&
     !!state.accepted && typeof state.accepted === 'object' && !Array.isArray(state.accepted) &&

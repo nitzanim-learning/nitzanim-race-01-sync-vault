@@ -16,8 +16,8 @@ const cards = [
   },
   {
     id: 'gear', title: 'מחסן החירום', type: 'pick-two',
-    instruction: 'בחרי שני פריטים בלבד. שותפה תקריא לך מה חסר בחדר שאליו את יוצאת.',
-    hints: ['בקשו לשמוע את שני הדברים שצריך לעשות, לא רק את שם החדר.', 'לכל פריט צריכה להיות פעולה אחת בסיפור. החליפו ציוד שלא עונה על צורך.'],
+    instruction: 'בחרי שני פריטים בלבד. בקשי מהמסוף השכן לתאר לך את שני הפריטים שבתמונות שלו.',
+    hints: ['בקשו מהמסוף השכן לתאר את מה שמופיע בשתי התמונות.', 'אם התמונה לא ברורה, קראו את שמות הפריטים במסוף שלכן ובדקו יחד איזה שם מתאים למה שתואר.'],
     options: [['light', 'פנס'], ['notes', 'מחברת'], ['gloves', 'כפפות מגן'], ['timer', 'שעון עצר'], ['tape', 'סרט סימון'], ['camera', 'מצלמה']],
     cases: [
       [['light', 'tape'], 'בחדר אין תאורה, ועלייך להאיר את הרצפה ולסמן קו שאסור לעבור.'],
@@ -99,31 +99,56 @@ const cards = [
   },
   {
     id: 'handover', title: 'העברת המשמרת', type: 'shared-board',
-    instruction: 'קחו משמרת פנויה אחת לכל מסוף. קבלי מאחת השותפות את זמני הזמינות שלך; אותו זמן לא יכול להישמר בשני מסופים.',
+    instruction: 'קחו משמרת פנויה אחת לכל מסוף. קבלי הנחיה מהמסוף השכן: איזה זוג שעות לא מתאים לך? כל שעה יכולה להישמר רק למסוף אחד.',
     hints: ['בקשו להקריא תחילה את השעות שאינן אפשריות לכן, ומחקו אותן מהבחירה.', 'אם משמרת נתפסה, הסתכלו שוב על הלוח המשותף ובחרו זמן פנוי שנותר מתאים.'],
-    options: ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00'],
-    cases: [
-      [['11:00', '12:00', '13:00', '14:00'], 'מסוף זה לא זמין ב־09:00 וב־10:00.'],
-      [['09:00', '10:00', '13:00', '14:00'], 'מסוף זה לא זמין ב־11:00 וב־12:00.'],
-      [['09:00', '10:00', '11:00', '12:00'], 'מסוף זה לא זמין ב־13:00 וב־14:00.'],
-      [['09:00', '11:00', '12:00', '14:00'], 'מסוף זה לא זמין ב־10:00 וב־13:00.'],
-    ],
+    options: [],
+    cases: [],
   },
 ];
 
 export function missionFor(index) { return cards[index] ?? null; }
 
+export function missionView(state) {
+  const mission = missionFor(state.mission);
+  if (mission?.type !== 'shared-board') return mission;
+  // With N+2 slots and at most two forbidden choices for any device, N
+  // devices can always fill the board even if they pick greedily.
+  const options = Array.from({ length: state.group.length + 2 }, (_, i) => {
+    const minutes = 8 * 60 + 30 * i;
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  });
+  return { ...mission, options };
+}
+
 export function configFor(state, role) {
   const mission = missionFor(state.mission);
   const i = ROLES.indexOf(role);
-  return mission && i >= 0 && state.group.includes(role) ? mission.cases[(state.seed % 4 + i) % 4] : null;
+  if (!mission || i < 0 || !state.group.includes(role)) return null;
+  if (mission.type === 'shared-board') {
+    const { options } = missionView(state);
+    const first = (state.seed + i) % options.length;
+    const second = (first + 1 + i % 3) % options.length;
+    return [options.filter((_, j) => j !== first && j !== second), `מסוף זה לא זמין בשעות ${options[first]} ו־${options[second]}.`];
+  }
+  const selectCase = index => (state.seed % mission.cases.length + index + Math.floor(index / 4) * (2 * (state.mission % 2))) % mission.cases.length;
+  let caseIndex = selectCase(i);
+  const first = selectCase(ROLES.indexOf(state.group[0]));
+  if (role === state.group.at(-1) && caseIndex === first) {
+    const previous = selectCase(ROLES.indexOf(state.group.at(-2)));
+    caseIndex = mission.cases.findIndex((_, index) => index !== first && index !== previous);
+  }
+  return mission.cases[caseIndex];
 }
 
 export function roleBrief(state, role) {
   const links = vaultPartners(state.group, role);
-  const mission = missionFor(state.mission);
+  const mission = missionView(state);
   if (!links || !mission) return null;
-  return { ...links, mission, peerText: configFor(state, links.clueFor)?.[1] ?? '' };
+  const clue = configFor(state, links.clueFor);
+  const peerImages = mission.id === 'gear'
+    ? clue[0].map(id => ({ id, label: mission.options.find(([key]) => key === id)[1] }))
+    : null;
+  return { ...links, mission, peerText: peerImages ? '' : (clue?.[1] ?? ''), peerImages };
 }
 
 export function checkMission(state, role, answer) {

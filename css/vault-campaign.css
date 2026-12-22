@@ -63,3 +63,6 @@
   .mission-field { padding-inline: .48rem; }
   .mission-options button, .mission-choice { padding-inline: .48rem; }
 }
+
+.mission-gear-images { display: flex; flex-wrap: wrap; gap: .55rem; }
+.mission-gear-images img { display: block; width: clamp(5.5rem, 19vw, 8rem); height: auto; border-radius: .5rem; background: #224460; border: 1px solid #50718b; }

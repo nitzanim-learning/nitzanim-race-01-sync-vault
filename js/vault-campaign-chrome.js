@@ -29,7 +29,7 @@ export function initRaceChrome() {
   const render = () => {
     const name = crewName();
     welcome.textContent = name ? `צוות ${name}, הגעתן לכספת!` : 'ניצי כאן. מוכנות לפתוח את הכספת?';
-    const start = Number(read('localStorage', 'nitzanim_v1_start_time'));
+    const start = name && name === read('localStorage', 'nitzanim_v1_hub_registered_team') ? Number(read('localStorage', 'nitzanim_v1_start_time')) : NaN;
     const now = Date.now();
     timer.hidden = !(start > 0 && start <= now);
     if (timer.hidden) return;
@@ -38,6 +38,7 @@ export function initRaceChrome() {
     if (timer.textContent !== text) timer.textContent = text;
   };
   render();
+  window.addEventListener('race:registration', render);
   setInterval(render, 1000);
   const splash = get('#race-splash');
   if (splash && !reduced.matches && read('sessionStorage', 'nitzanim_v5_station01_splash') !== '1') {
@@ -56,12 +57,13 @@ const headers = { apikey: anonKey, ...(anonKey.startsWith('eyJ') ? { Authorizati
 const silence = () => {};
 let terminal = false;
 export function reportCompletion() {
+  window.dispatchEvent(new Event('race:station-complete'));
   if (terminal) return;
   terminal = true;
   if (!navigator.onLine) return;
   void fetch(progressUrl, {
     method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-    body: JSON.stringify({ team_name: crewName() || 'קבוצה', station: 1 }), signal: AbortSignal.timeout(6000), keepalive: true,
+    body: JSON.stringify({ team_name: window.RaceFreeEntry?.progressTeam() || 'קבוצה', station: 1 }), signal: AbortSignal.timeout(6000), keepalive: true,
   }).then(response => {
     if (response.ok) void updateProgressCount();
   }).catch(silence);
@@ -140,7 +142,7 @@ export function setupTrivia() {
       button.type = 'button'; button.className = 'quiet';
       button.onclick = () => {
         get('#trivia-feedback').textContent = i === correct ? 'בדיוק! מוכנות להמשיך?' : `התשובה: ${answers[correct]}.`;
-        get('#trivia-skip').textContent = 'להמשיך לתחנה הבאה';
+        get('#trivia-skip').textContent = 'לחזור למפת המרוץ';
         get('#trivia-skip').focus();
         for (const choice of get('#trivia-answers').children) choice.disabled = true;
       };
@@ -148,7 +150,7 @@ export function setupTrivia() {
     }));
     active = true;
     try { dialog.showModal(); } catch { next(); return; }
-    get('#trivia-skip').textContent = 'דלגו ועברו לתחנה הבאה';
+    get('#trivia-skip').textContent = 'דלגו וחזרו למפת המרוץ';
     get('#trivia-skip').onclick = next;
     dialog.oncancel = event => { event.preventDefault(); next(); };
     const start = performance.now();
