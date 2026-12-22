@@ -112,7 +112,7 @@ test('after the first load, reload with no connection and continue the local gam
     await expect(page.getByRole('heading', { name: 'תפסו את הגל' })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'תפסו את הגל' })).toBeVisible();
-    await expect(page.locator('#status')).toContainText('ללא קליטה');
+    await expect(page.locator('#status')).toContainText('אישור מדריכה');
     await expect(page.locator('#pass')).toHaveCount(0);
     await page.locator('#help').click();
     await page.locator('#staff-pin').fill('2912');
@@ -267,6 +267,9 @@ test('V5: split chain and four synchronized beats work after offline reload', as
   await page.clock.install();
   await page.goto(scope);
   test.skip(!await page.locator('#lock4').count(), 'V4 staging shell');
+  // Warm the offline shell before reloading with the seeded lock state.
+  // An immediate first reload can race service-worker installation/claim.
+  await waitForOfflineShell(page);
   await page.addInitScript(key => {
     if (sessionStorage.getItem('v5TestChainSeed')) return;
     sessionStorage.setItem('v5TestChainSeed', 'true');
