@@ -1,4 +1,4 @@
-const CACHE = 'nitzanim-vault-01-shell-v2';
+const CACHE = 'nitzanim-vault-01-shell-v3';
 const ROOT = new URL('./', self.location.href).href;
 const INDEX = new URL('index.html', ROOT).href;
 const CONFIG = new URL('realtime-config.js', ROOT).href;
