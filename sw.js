@@ -1,32 +1,52 @@
-const CACHE = 'nitzanim-vault-01-shell-v3';
-const ROOT = new URL('./', self.location.href).href;
+const PREFIX = 'nitzanim-vault-01-shell-';
+const CACHE = `${PREFIX}v4`;
+const ROOT = new URL('./', self.location.href);
 const INDEX = new URL('index.html', ROOT).href;
-const CONFIG = new URL('realtime-config.js', ROOT).href;
-const CONTENT = new URL('data/sync-vault.json', ROOT).href;
+const shell = [
+  ROOT.href, INDEX, 'realtime-config.js', 'data/sync-vault.json',
+  'css/tokens.css?v=4', 'css/vault-v4.css?v=4', 'js/vault-v4.js?v=4',
+  'css/fonts/fira-code-latin-400-normal.woff2', 'assets/route.svg',
+].map(path => new URL(path, ROOT).href);
+const resilientPaths = new Set(shell);
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([ROOT, INDEX, CONFIG, CONTENT])).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(shell)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('nitzanim-vault-01-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
+
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin || !url.href.startsWith(ROOT) || event.request.method !== 'GET') return;
-  const nav = event.request.mode === 'navigate';
-  const key = nav ? ROOT : url.href;
-  if (!nav && key !== CONFIG && key !== CONTENT) return;
-  // Keep Pages usable if a device has no network or gets a transient outage response.
-  event.respondWith((async () => {
-    try {
-      const response = await fetch(event.request);
-      if (!response.ok) return (await caches.match(key)) || response;
-      const cache = await caches.open(CACHE);
-      await cache.put(key, response.clone());
-      return response;
-    } catch (error) {
-      const cached = await caches.match(key);
-      if (cached) return cached;
-      throw error;
-    }
-  })());
+  if (event.request.method !== 'GET' || url.origin !== ROOT.origin || !url.href.startsWith(ROOT.href)) return;
+  const nav = event.request.mode === 'navigate' && [ROOT.pathname, new URL(INDEX).pathname].includes(url.pathname);
+  if (!nav && !resilientPaths.has(url.href)) return;
+  const cache = caches.open(CACHE);
+  const key = nav ? ROOT.href : url.href;
+  const saved = cache.then(storage => storage.match(key));
+  const refresh = async () => {
+    const response = await fetch(event.request);
+    if (response.ok) await (await cache).put(key, response.clone());
+    return response;
+  };
+  if (nav) {
+    event.respondWith((async () => {
+      try {
+        const online = await refresh();
+        return online.ok ? online : (await saved) || online;
+      } catch {
+        return (await saved) || Response.error();
+      }
+    })());
+  } else if (url.pathname.endsWith('.json')) {
+    const refreshed = refresh().catch(() => Response.error());
+    event.waitUntil(refreshed.then(() => {}));
+    event.respondWith(saved.then(response => response || refreshed));
+  } else {
+    event.respondWith(saved.then(response => response || refresh()));
+  }
 });
