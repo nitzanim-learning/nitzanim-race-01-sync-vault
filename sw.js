@@ -1,13 +1,14 @@
 const PREFIX = 'nitzanim-vault-01-shell-';
-const CACHE = `${PREFIX}v7`;
+const CACHE = `${PREFIX}v8`;
 const ROOT = new URL('./', self.location.href);
 const INDEX = new URL('index.html', ROOT).href;
 const shell = [
   ROOT.href, INDEX, 'realtime-config.js', 'data/vault-campaign.json',
   'css/tokens.css?v=4', 'css/vault-v4.css?v=4', 'js/vault-v4.js?v=4',
   'css/vault-v5.css?v=5', 'js/vault-campaign-chrome.js', 'css/vault-campaign.css',
-  'js/vault-campaign-state.js', 'js/vault-campaign-room.js', 'js/vault-campaign-missions.js', 'js/vault-campaign-ui.js', 'css/fonts/secular-one-hebrew.woff2', 'assets/nitzi.svg',
+  'js/vault-campaign-state.js', 'js/vault-campaign-room.js', 'js/vault-campaign-missions.js', 'js/vault-campaign-ui.js', 'css/fonts/secular-one-hebrew.woff2', 'assets/nitzi.svg', 'css/race-free-entry.css', 'css/race-assist.css', 'js/race-assist.js', 'js/race-free-entry.js', 'css/nitzanim-official.png',
   'css/fonts/fira-code-latin-400-normal.woff2', 'assets/route.svg',
+  ...['light', 'notes', 'gloves', 'timer', 'tape', 'camera'].map(id => `assets/gear-${id}.svg`),
 ].map(path => new URL(path, ROOT).href);
 const resilientPaths = new Set(shell);
 
