@@ -1,5 +1,5 @@
 const PREFIX = 'nitzanim-vault-01-shell-';
-const CACHE = `${PREFIX}v5`;
+const CACHE = `${PREFIX}v6`;
 const ROOT = new URL('./', self.location.href);
 const INDEX = new URL('index.html', ROOT).href;
 const shell = [
