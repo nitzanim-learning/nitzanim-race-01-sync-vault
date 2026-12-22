@@ -1,0 +1,75 @@
+/* Design layer. Keep the game shell and controls usable when the map is closed. */
+body { min-block-size: 100vh; min-block-size: 100dvh; }
+.frame { padding-inline: var(--space-2); }
+.hero { padding-block: var(--space-3); }
+header { background: var(--base); position: sticky; inset-block-start: 0; z-index: 4; }
+button, summary, .primary { min-block-size: var(--tap); min-inline-size: var(--tap); }
+:where(button, summary, .primary):not(:disabled) { transition: filter var(--ease), scale var(--ease); }
+:where(button, summary, .primary):not(:disabled):active { filter: brightness(1.13); scale: .98; }
+:where(summary, .route-node):focus-visible { outline: solid 3px var(--blue); outline-offset: 2px; }
+[dir='ltr']:is(.pass, .mono), #room, #room-tag, .radar small { font-family: var(--mono); }
+#room, #team-name, #staff-pin, #digits, .quiet, .route-node { border-color: var(--edge-interactive); }
+#panel { scroll-margin-block-start: 85px; }
+#panel, .route-items { min-inline-size: 0; }
+@media (max-width: 719px) {
+  .hero { grid-template-columns: minmax(0, 1fr) 88px; align-items: start; gap: var(--space-1); }
+  .hero .intro { display: contents; }
+  .hero .intro > * { grid-column: 1 / -1; }
+  .intro .eyebrow { grid-area: 1 / 1; }
+  .intro h1 { grid-area: 2 / 1; }
+  .hero .radar { grid-column: 2; grid-row: 1 / 3; align-self: center; height: 78px; }
+  .intro .value-card { margin-block: .35rem 0; }
+  h1 { font-size: clamp(2rem, 8.5vw, 4rem); }
+  .radar small { display: none; }
+}
+.route { border: 1px solid var(--edge); border-radius: var(--radius); margin-block-end: var(--space-2); background: var(--body); }
+.route summary { padding-inline: var(--space-2); cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; }
+.route summary::-webkit-details-marker { display: none; }
+.route summary::after { content: ''; inline-size: .48rem; block-size: .48rem; border-inline-end: 2px solid var(--green); border-block-end: 2px solid var(--green); transform: rotate(45deg); margin-inline-start: auto; margin-inline-end: 3px; transition: transform var(--ease); }
+.route[open] summary::after { transform: rotate(225deg); }
+.route-summary-title { display: inline-flex; align-items: center; gap: .5rem; color: var(--text); font-weight: 700; }
+.route-summary-title img { color: var(--green); inline-size: 1.15rem; block-size: 1.15rem; }
+#route-count, #route-state { color: var(--muted); font-size: .85rem; }
+#route-state { margin: 0; }
+.route-body { padding: 0 var(--space-2) var(--space-2); }
+.route[open] .route-body { animation: station-enter var(--ease); }
+.route-items { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); }
+.route-items > li { position: relative; }
+.route-items > li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 100%; inset-block-start: 23px; inline-size: var(--space-2); block-size: 2px; background: repeating-linear-gradient(90deg, var(--edge-interactive) 0 3px, transparent 3px 5px); animation: route-flow 1.6s linear infinite; }
+.route-items > li[data-complete]::after { background: var(--green); }
+.route-node { position: relative; z-index: 1; display: grid; align-content: center; gap: 2px; border: 1px solid var(--edge-interactive); border-radius: 9px; min-block-size: 82px; padding: .38rem .45rem; text-align: center; background: var(--panel); color: var(--text); font-size: .84rem; text-decoration: none; line-height: 1.25; overflow-wrap: anywhere; }
+a.route-node:hover { border-color: var(--green); text-decoration: underline; }
+.route-number { font: .8rem var(--mono); unicode-bidi: isolate; color: var(--blue); }
+.route-label { font-weight: 600; }
+.route-meta { display: block; font-size: .74rem; color: var(--muted); }
+.route-node[aria-current='step'] { border: 2px solid var(--blue); padding: calc(.38rem - 1px) calc(.45rem - 1px); }
+[data-complete] .route-number, [data-complete] .route-meta { color: var(--green); }
+[data-route-state='error'] #route-state { color: var(--amber); }
+@media (max-width: 620px) {
+  .route-items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .route-items > li:nth-child(3)::after { inset-inline-start: auto; inset-inline-end: 50%; inset-block-start: 100%; inline-size: 2px; block-size: var(--space-2); }
+}
+.station-placeholder { margin-block: var(--space-2); min-block-size: 72px; }
+.station-placeholder i { display: block; height: 12px; width: min(20rem, 75%); margin-block: .65rem; border-radius: 6px; background: linear-gradient(90deg, var(--panel), var(--edge), var(--panel)); background-size: 220% 100%; animation: station-loading 1.4s linear infinite; }
+.station-placeholder i:nth-of-type(2) { width: min(14rem, 60%); }
+#station-toast { position: fixed; z-index: 6; inset-block-end: max(var(--space-2), env(safe-area-inset-bottom)); inset-inline-start: var(--space-2); max-inline-size: calc(100vw - 2 * var(--space-2)); pointer-events: none; }
+#station-toast:not(:empty) { border: 1px solid var(--blue); padding: .65rem .85rem; border-radius: 10px; background: var(--body); color: var(--text); box-shadow: 0 8px 24px #0009; animation: station-enter var(--ease); }
+#discussion-dialog form { margin: 0; }
+#discussion-open { margin-block-start: var(--space-1); }
+.panel[data-entering] { animation: station-enter var(--ease); }
+::view-transition-old(vault-panel) { animation-duration: 140ms; }
+::view-transition-new(vault-panel) { animation: station-enter var(--ease); }
+@keyframes station-enter { from { opacity: .75; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes station-loading { to { background-position: -220% 0; } }
+@keyframes route-flow { to { background-position: 10px 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-old(vault-panel), ::view-transition-new(vault-panel) { animation: none !important; transition: none !important; }
+  :where(button, summary, .primary):active { scale: none; }
+}
+/* Same-origin station navigation; unsupported browsers use the panel keyframes. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+.lobby-instructions { margin-block-start: var(--space-2); border-block-start: 1px solid var(--edge); color: var(--muted); }
+.lobby-instructions summary { align-content: center; color: var(--blue); font-weight: 600; }
+.lobby-instructions p { margin-block: 0 var(--space-1); }
