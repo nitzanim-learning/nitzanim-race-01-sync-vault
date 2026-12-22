@@ -19,11 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Stage static shell
-        run: |
-          mkdir dist
-          cp index.html sw.js realtime-config.js dist/
-          cp -r data dist/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
