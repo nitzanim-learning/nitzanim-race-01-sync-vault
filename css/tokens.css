@@ -1,0 +1,32 @@
+@font-face {
+  font-family: 'Fira Code';
+  src: url('./fonts/fira-code-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --base: #081219;
+  --body: #0b1822;
+  --panel: #0e202b;
+  --edge: #294854;
+  --edge-interactive: #5c878f;
+  --text: #e9f8fa;
+  --muted: #a4bec6;
+  --green: #77ffcb;
+  --dark: #062319;
+  --blue: #94dbf7;
+  --red: #ffaf99;
+  --amber: #ffdd96;
+  --mono: 'Fira Code', monospace;
+  --ui-font: Rubik, Arial, sans-serif;
+  --tap: 48px;
+  --space-1: clamp(.4rem, 1vw, .65rem);
+  --space-2: clamp(.65rem, 1.8vw, 1.1rem);
+  --space-3: clamp(.85rem, 2.6vw, 1.65rem);
+  --radius: 14px;
+  --ease: 240ms ease-out;
+  font: 16px var(--ui-font);
+  color: var(--text);
+  background: var(--base);
+}
