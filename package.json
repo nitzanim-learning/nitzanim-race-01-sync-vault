@@ -1,0 +1,21 @@
+{
+  "name": "nitzanim-race-01-sync-vault",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "lint": "html-validate index.html && stylelint 'css/*.css' && eslint sw.js js/vault-v4.js scripts/*.mjs tests/e2e/*.js playwright.config.js && node scripts/check-inline.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "playwright test",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "eslint": "10.17.0",
+    "html-validate": "11.30.0",
+    "stylelint": "18.2.0",
+    "svgo": "4.1.0"
+  }
+}

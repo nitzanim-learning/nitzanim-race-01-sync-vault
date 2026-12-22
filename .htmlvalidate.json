@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "close-order": "error",
+    "element-required-attributes": "error",
+    "input-missing-label": "error",
+    "no-dup-attr": "error",
+    "no-dup-id": "error",
+    "no-unknown-elements": "error",
+    "valid-id": "error"
+  }
+}
