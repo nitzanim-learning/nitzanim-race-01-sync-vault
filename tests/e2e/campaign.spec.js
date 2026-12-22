@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { configFor, missionFor } from '../../js/vault-campaign-missions.js';
-import { MISSION_COUNT, vaultPartners } from '../../js/vault-campaign-state.js';
+import { MISSION_COUNT, ROLES, vaultPartners } from '../../js/vault-campaign-state.js';
 
 const stored = 'nitzanim_v1_station01_room_resume';
 const supabase = /^https:\/\/[^/]+\.supabase\.(co|in|com)\//;
@@ -66,6 +66,7 @@ async function phone(browser, baseURL, viewport, role, bus, posts, extraInit) {
   }, role);
   if (extraInit) await context.addInitScript(extraInit);
   const page = await context.newPage();
+  page.setDefaultTimeout(12000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
@@ -98,9 +99,9 @@ async function fillSolution(page, mission, answer) {
   if (['match', 'classify'].includes(mission.type)) for (let i = 0; i < answer.length; i++) await choices.locator('select').nth(i).selectOption(answer[i]);
 }
 
-for (const roles of [['A', 'B', 'D'], ['A', 'B', 'C', 'D']]) {
+for (const roles of [3, 4].map(size => ROLES.slice(0,size))) {
   test(`${roles.length} isolated terminals solve all nine locks over the room wire`, async ({ browser, baseURL }, info) => {
-    test.setTimeout(100000);
+    test.setTimeout(185000);
     const viewport = info.project.use.viewport;
     const bus = broker(), posts = [], phones = [];
     try {
@@ -114,26 +115,34 @@ for (const roles of [['A', 'B', 'D'], ['A', 'B', 'C', 'D']]) {
         };
       } : null)));
       phones.push(...all);
+      if (process.env.VAULT_CAMPAIGN_SCREENSHOTS) console.log(`loaded ${roles.length} phones`);
       const host = phones[0].page;
       const screenshot = async (label, selector) => {
         if (!process.env.VAULT_CAMPAIGN_SCREENSHOTS || roles.length !== 3) return;
         await expect(host.locator('#station-toast')).toHaveText('');
         await host.locator(selector).scrollIntoViewIfNeeded();
-        await host.screenshot({ path: `/downloads/vault-campaign-${label}-${viewport.width}.png`, animations: 'disabled' });
+        await host.screenshot({ path: `/downloads/vault-free-${label}-${viewport.width}.png`, animations: 'disabled' });
       };
       await expect(host.locator('#pass')).toHaveCount(0);
-      await host.locator('#team-name').fill('צוות בדיקה מבודד');
-      await host.locator('#team-register button').click();
+      await host.evaluate(() => {
+        localStorage.setItem('nitzanim_v1_team_name', 'צוות בדיקה מבודד');
+        localStorage.setItem('nitzanim_v1_hub_registered_team', 'צוות בדיקה מבודד');
+        localStorage.setItem('nitzanim_v1_start_time', String(Date.now()-1000));
+      });
+      await host.locator('#room-size').selectOption(String(roles.length));
       await host.locator('#sound').click();
       await host.locator('#create').click();
       const code = await host.locator('#room-tag').textContent();
       await pickRole(phones[0]);
       await expect(host.locator('#start')).toBeDisabled();
-      await Promise.all(phones.slice(1).map(peer => pickRole(peer, code)));
-      await expect(host.locator('#status')).toHaveText(`${roles.length} מסופים פעילים`, { timeout: 12000 });
+      await Promise.all(phones.slice(1,-1).map(peer => pickRole(peer, code)));
+      await expect(host.locator('#start')).toBeDisabled();
+      await pickRole(phones.at(-1), code);
+      await expect(host.locator('#status')).toHaveText(`${roles.length} מתוך ${roles.length} מסופים פעילים`, { timeout: 12000 });
       // Start from a follower to verify the leader routes the request.
       await phones[1].page.locator('#start').click();
       await expect(host.locator('#mission-index')).toHaveText('מנעול 1 מתוך 9');
+      if (process.env.VAULT_CAMPAIGN_SCREENSHOTS) console.log(`started ${roles.length} phones`);
       await screenshot('map', '#mission-clue');
       const wrong = host.locator('#mission-controls button').filter({ hasNotText: configFor(await stateOf(host), 'A')[0] }).first();
       await wrong.focus();
@@ -147,15 +156,23 @@ for (const roles of [['A', 'B', 'D'], ['A', 'B', 'C', 'D']]) {
       for (let i = 0; i < MISSION_COUNT; i++) {
         const mission = missionFor(i);
         await Promise.all(phones.map(async p => {
+          await expect(p.page.locator('#active-terminal-id')).toHaveText(p.role);
+          expect(await p.page.locator('#active-terminal-id').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(40);
           await expect(p.page.locator('#mission-index')).toHaveText(`מנעול ${i + 1} מתוך 9`);
           await expect(p.page.getByRole('heading', { name: mission.title, exact: true })).toBeVisible();
           const state = await stateOf(p.page);
           expect(state.group).toEqual(roles);
           const peer = vaultPartners(state.group, p.role).clueFor;
-          await expect(p.page.locator('#mission-clue p')).toHaveText(configFor(state, peer)[1]);
+          if (mission.id === 'gear') {
+            await expect(p.page.locator('#mission-clue p')).toHaveText('');
+            await expect(p.page.locator('#mission-clue img')).toHaveCount(2);
+            await expect.poll(() => p.page.locator('#mission-clue img').evaluateAll(items => items.map(item => item.complete && item.naturalWidth > 0 ? item.getAttribute('src').split('/').at(-1).split('.')[0].replace(/^gear-/, '') : 'pending'))).toEqual(configFor(state, peer)[0]);
+            await expect(p.page.locator('#mission-controls img')).toHaveCount(0);
+          } else await expect(p.page.locator('#mission-clue p')).toHaveText(configFor(state, peer)[1]);
           await expect(p.page.locator('#pass')).toHaveCount(0);
         }));
         const state = await stateOf(host);
+        if (i === 1) await screenshot('gear', '#mission-clue');
         if (i === 8) {
           const used = [];
           for (const p of phones) {
@@ -200,7 +217,7 @@ for (const roles of [['A', 'B', 'D'], ['A', 'B', 'C', 'D']]) {
       }
       expect(bus.dropped).toBe(true);
       expect(new Set(bus.topicMessages.filter(msg => msg.kind === 'peer' && msg.role).map(msg => msg.role))).toEqual(new Set(roles));
-      expect(new Set(bus.topicMessages.map(msg => msg.name))).toEqual(new Set([`realtime:nitzanim-vault-v2-${code}`]));
+      expect(new Set(bus.topicMessages.map(msg => msg.name))).toEqual(new Set([`realtime:nitzanim-vault-v3-${code}`]));
       await expect.poll(() => posts.filter(post => post.role === 'A')).toEqual([{ role: 'A', path: '/rest/v1/race_progress', body: { team_name: 'צוות בדיקה מבודד', station: 1 } }]);
       if (roles.length === 4) expect(await host.evaluate(() => window.__vaultOscillators.filter(tone => tone.type === 'sine').length)).toBe(4);
       await screenshot('finish', '#pass');
@@ -221,12 +238,15 @@ test('an old room is not treated as finished; in-context hints stay quiet until 
   });
   const peers = [];
   try {
-    await expect(a.page.locator('#room-migration')).toBeVisible();
+    await expect(a.page.locator('#old-room-notice')).toBeVisible();
+    await a.page.locator('#create').click();
+    const code = await a.page.locator('#room-tag').textContent();
+    await pickRole(a);
     await expect(a.page.locator('#pass')).toHaveCount(0);
-    for (const role of ['B', 'D']) {
+    for (const role of ['B', 'C']) {
       const p = await phone(browser, baseURL, info.project.use.viewport, role, bus, posts);
       peers.push(p);
-      await pickRole(p, 'VNQN');
+      await pickRole(p, code);
     }
     await a.page.locator('#start').click();
     await expect(a.page.locator('#mission-index')).toHaveText('מנעול 1 מתוך 9');

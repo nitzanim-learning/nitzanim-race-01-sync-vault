@@ -7,7 +7,8 @@ const startKey = `${prefix}start_time`;
 const other = `${prefix}station02_complete`;
 const manifesto = `${prefix}station03_manifesto`;
 const scope = './';
-const next = 'https://nitzanim-learning.github.io/nitzanim-race-02-group-photo/';
+const next = 'https://nitzanim-learning.github.io/nitzanim-race-hub/';
+const photo = 'https://nitzanim-learning.github.io/nitzanim-race-02-group-photo/';
 const test = base.extend({
   page: async ({ page, baseURL }, use) => {
     await page.addInitScript(() => sessionStorage.setItem("nitzanim_v5_station01_splash", "1"));
@@ -22,6 +23,7 @@ const test = base.extend({
     await page.context().route(/^https:\/\/[^/]+\.supabase\.(co|in|com)\//, route => {
       const request = route.request();
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS' };
+      if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/race_teams')) return route.fulfill({ status: 201, headers, json:[{...request.postDataJSON(),started_at:new Date(Date.now()-1000).toISOString()}] });
       return request.method() === 'POST' ? route.fulfill({ status: 201, headers, body: '' }) : route.fulfill({ json: [], headers });
     });
     await use(page);
@@ -51,20 +53,19 @@ test('map is RTL and team registration is write-once across reloads', async ({ p
   await expect(map.locator('[aria-current=step]')).toContainText('כספת ניצנים');
   await expect(map).toHaveAttribute('data-route-state', 'empty');
   await axe(page);
-  await page.locator('#team-name').fill('קבוצת   הבדיקה');
-  await page.getByRole('button', { name: 'שמירת שם' }).click();
-  await expect(page.locator('#team-name')).toHaveValue('קבוצת הבדיקה');
+  await page.locator('[data-race-entry] summary').click();
+  await page.locator('#race-entry-name').fill('קבוצת   הבדיקה');
+  await page.getByRole('button', { name: 'הרשמה לדירוג והתחלת השעון' }).click();
+  await expect(page.locator('#race-entry-name')).toHaveValue('קבוצת הבדיקה');
   const started = await page.evaluate(key => localStorage.getItem(key), startKey);
   expect(Number(started)).toBeGreaterThan(0);
   const peer = await context.newPage();
   await peer.goto(scope);
   await peer.evaluate(([mark, text]) => { localStorage.setItem(mark, 'true'); localStorage.setItem(text, 'כוח לקבוצה'); }, [other, manifesto]);
-  await expect(map.getByRole('link', { name: /קליק קבוצתי/ })).toHaveAttribute('href', next);
+  await expect(map.getByRole('link', { name: /קליק קבוצתי/ })).toHaveAttribute('href', photo);
   await peer.close();
   await page.reload();
-  await expect(page.locator('#team-name')).toHaveValue('קבוצת הבדיקה');
-  await expect(page.locator('#team-name')).not.toBeEditable();
-  await expect(page.getByRole('button', { name: 'שמירת שם' })).toBeDisabled();
+  await expect(page.locator('[data-race-entry] form')).toBeHidden();
   expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [teamKey, startKey, other, manifesto, complete])).toEqual(['קבוצת הבדיקה', started, 'true', 'כוח לקבוצה', null]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
 });
@@ -86,7 +87,7 @@ test('short press does not open staff gate; a long press does; wrong code change
   await page.getByRole('button', { name: 'אישור מדריכה' }).click();
   if (await page.locator('#staff-release').isVisible()) await page.locator('#staff-release').click();
   await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
-  await expect(page.getByRole('link', { name: /עברו לתחנה הבאה/ })).toHaveAttribute('href', next);
+  await expect(page.getByRole('link', { name: /^למפת המרוץ$/ })).toHaveAttribute('href', next);
   await expect((await openMap(page)).locator('#route-count')).toHaveText('1 מתוך 6 הושלמו');
   expect(await page.evaluate(key => localStorage.getItem(key), complete)).toBe('true');
   await page.locator('#discussion-open').click();
@@ -147,8 +148,9 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   test.skip(!await page.locator('#station-demo').count(), 'V4 staging shell');
   await expect(page.locator('#race-global')).toContainText('קבוצה אחת');
   await expect(page.locator('#race-timer')).toBeHidden();
-  await page.locator('#team-name').fill('כינוי לבדיקה');
-  await page.getByRole('button', { name: 'שמירת שם' }).click();
+  await page.locator('[data-race-entry] summary').click();
+  await page.locator('#race-entry-name').fill('כינוי לבדיקה');
+  await page.getByRole('button', { name: 'הרשמה לדירוג והתחלת השעון' }).click();
   await expect(page.locator('#race-welcome-text')).toContainText('כינוי לבדיקה');
   await expect(page.locator('#race-timer')).toBeVisible();
   await demoPin(page);
@@ -161,7 +163,7 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   await expect(page.locator('#demo-heading')).toHaveText('סיום ובונוס');
   await axe(page);
   await page.locator('#station-demo').getByRole('button', { name: 'סיום הדגמה' }).click();
-  await expect(page.locator('#team-name')).toHaveValue('כינוי לבדיקה');
+  await expect(page.locator('#race-entry-name')).toHaveValue('כינוי לבדיקה');
   expect(await page.evaluate(key => localStorage.getItem(key), complete)).toBeNull();
   expect(posts).toEqual([]);
   await demoPin(page);
@@ -210,7 +212,7 @@ test('V5: Simon replays an incorrect sequence and opens the optional bonus; triv
 
 test('rooms are the only entry, hints are progressive, and the cached shell gives offline guidance', async ({ page, context }) => {
   await page.goto(scope);
-  await expect(page.getByRole('heading', { name: 'משחקות יחד ב־3 עד 4 טלפונים' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'משחקות יחד ב־2 עד 20 טלפונים' })).toBeVisible();
   await expect(page.locator('#create')).toBeEnabled();
   await expect(page.locator('#offline, #quick-offline, #local-start')).toHaveCount(0);
   await waitForOfflineShell(page);
@@ -241,7 +243,7 @@ test('joining the same room needs three distinct terminals before starting', asy
   await page.goto(scope);
   await page.locator('#create').click();
   const code = await page.locator('#room-tag').textContent();
-  expect(code).toMatch(/^[A-Z]{4}$/);
+  expect(code).toMatch(/^[A-Z]{5}$/);
   await page.locator('[data-role=A]').click();
   const peers = [];
   for (const role of ['B', 'C']) {
