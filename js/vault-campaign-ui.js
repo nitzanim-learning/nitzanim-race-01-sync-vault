@@ -27,14 +27,25 @@ export function mountMission(panel, state, role, submit) {
     return () => {};
   }
 
-  const { mission, clueFrom, clueFor, peerText } = brief;
+  const { mission, clueFrom, clueFor, peerText, peerImages } = brief;
   title.textContent = mission.title;
   panel.querySelector('#mission-index').textContent = `מנעול ${state.mission + 1} מתוך ${MISSION_COUNT}`;
   panel.querySelector('#mission-role').textContent = `מסוף ${role}`;
   panel.querySelector('#mission-instruction').textContent = mission.instruction;
   panel.querySelector('#mission-from').textContent = `את ההנחיה שלך מחזיק מסוף ${clueFrom}.`;
-  panel.querySelector('#mission-clue h3').textContent = `הקריאי למסוף ${clueFor}`;
-  panel.querySelector('#mission-clue p').textContent = peerText;
+  panel.querySelector('#mission-clue h3').textContent = peerImages ? `תארי את התמונות למסוף ${clueFor}` : `הקריאי למסוף ${clueFor}`;
+  const clue = panel.querySelector('#mission-clue p');
+  if (peerImages) {
+    clue.classList.add('mission-gear-images');
+    clue.replaceChildren(...peerImages.map(({id, label}) => {
+      const icon = document.createElement('img');
+      icon.src = `./assets/gear-${id}.svg`;
+      icon.alt = label;
+      icon.width = 88;
+      icon.height = 58;
+      return icon;
+    }));
+  } else clue.textContent = peerText;
   progress.max = state.group.length;
 
   let answer = null, hasNewInput = false, lastReceipt = 0, paused = true, done = false, sending = false;
