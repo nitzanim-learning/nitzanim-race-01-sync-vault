@@ -184,15 +184,32 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   const practice = page.locator('[data-station-practice]');
   const clockBefore = await page.evaluate(key => localStorage.getItem(key), startKey);
   await expect(practice).toBeVisible();
-  await expect(practice.locator('summary')).toContainText('תרגול בלבד');
-  await practice.locator('summary').click();
+  await expect(practice.locator(':scope > summary')).toContainText('תרגול בלבד');
+  await practice.locator(':scope > summary').click();
+  const clues = practice.locator('[data-relay-clue]');
+  await expect(clues).toHaveCount(3);
+  await expect(practice.locator('[data-relay-clue][open]')).toHaveCount(0);
+  await clues.nth(0).locator('summary').click();
+  await expect(clues.nth(0).locator('p')).toContainText('מיד לפני האנטנה');
+  await clues.nth(1).locator('summary').click();
+  await expect(clues.nth(0)).not.toHaveAttribute('open', '');
+  await expect(clues.nth(1).locator('p')).toBeVisible();
+  await clues.nth(2).locator('summary').click();
+  await expect(clues.nth(1)).not.toHaveAttribute('open', '');
+  await expect(clues.nth(2).locator('p')).toBeVisible();
+  await expect(practice.locator('[data-practice-answer]')).toHaveCount(4);
   await practice.locator('[data-practice-answer="false"]').first().click();
   await expect(practice.locator('[data-practice-feedback]')).toContainText('עוד ניסיון');
   await practice.locator('[data-practice-answer="true"]').click();
   await expect(practice.locator('[data-practice-feedback]')).toContainText('נכון');
+  if (process.env.CAPTURE_RELAY) {
+    await expect(page.locator('#station-toast')).toHaveText('', {timeout:10000});
+    await practice.locator('[data-relay-clue]').last().evaluate(n=>n.scrollIntoView({block:'center'}));
+    await page.screenshot({path:`/downloads/vault-relay-${page.viewportSize().width}.png`,animations:'disabled'});
+  }
   await practice.locator('[data-practice-skip]').click();
   await expect(practice).not.toHaveAttribute('open', '');
-  await expect(practice.locator('summary')).toBeFocused();
+  await expect(practice.locator(':scope > summary')).toBeFocused();
   await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
   expect(await page.evaluate(key => localStorage.getItem(key), startKey)).toBe(clockBefore);
   expect(posts).toHaveLength(1);

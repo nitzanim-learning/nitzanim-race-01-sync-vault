@@ -409,13 +409,22 @@ function Pt(e){if(k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRe
 </template>
 <template id="done"><div class="ux-completion"><p class="eyebrow"><i></i> תחנה 01 / הליבה פתוחה</p><div class="v5-success"><img src="./assets/nitzi.svg" alt="" width="58" height="58"><h2>סיימתן</h2></div><p class="ux-now"><strong>מה עושים עכשיו</strong><span>הראו למדריכה את קוד המעבר.</span></p><p id="pass-label">קוד מעבר לתחנה 01:</p><div id="pass" class="pass" dir="ltr" aria-labelledby="pass-label" role="group"></div><details class="v5-letter"><summary>שמרו את האות לסוף</summary><p>האות של תחנה 01 לקוד הסודי של המרוץ: <strong>נ</strong></p></details><a class="primary next" href="https://nitzanim-learning.github.io/nitzanim-race-hub/" data-race-next>למפת המרוץ <span aria-hidden="true">←</span></a> <a class="race-finish-link" href="https://nitzanim-learning.github.io/nitzanim-race-hub/">למפת המרוץ בלי טריוויה</a>
 <details class="race-practice" data-station-practice="1">
-  <summary>בונוס לתרגול בלבד (רשות): המפה בשני חצאים</summary>
+  <summary>בונוס לתרגול בלבד (רשות): שלוש מסירות</summary>
   <div class="race-practice-body">
-    <p class="race-practice-note">אפשר לדלג. התרגול לא משנה את זמן המרוץ ולא נרשם בלוח התוצאות.</p>
-    <p>שתי נציגות קוראות רמז נפרד. כל אחת אומרת את הרמז שלה בלי להראות את המסך. הקבוצה בוחרת נתיב שמשלב את שניהם.</p>
-    <dl class="race-practice-items"><div><dt>מסוף א׳</dt><dd>הדלת הראשונה מסומנת בכוכב.</dd></div><div><dt>מסוף ב׳</dt><dd>אחרי הדלת פנו ימינה.</dd></div></dl>
-    <p>בחרו נתיב אחד והסבירו בקול איך שילבתן את שני הרמזים.</p>
-    <div class="race-practice-actions" role="group" aria-label="בחרו תשובה"><button type="button" data-practice-answer="false" aria-pressed="false">כוכב ואז שמאלה</button><button type="button" data-practice-answer="false" aria-pressed="false">משולש ואז ימינה</button><button type="button" data-practice-answer="true" aria-pressed="false">כוכב ואז ימינה</button></div><p data-practice-feedback role="status" aria-live="polite"></p>
+    <p class="race-practice-note">כבר פתחתן את הליבה. אפשר לדלג. הבונוס לא נרשם בלוח התוצאות. אם שעון המרוץ פועל, הוא ממשיך לספור גם כאן.</p>
+    <p>הגיעה משימת מסירה אחרונה: סדרו את ארבעת הפריטים בארגז. התחלקו בין שלושה רמזים. כל אחת פותחת רק את הרמז שלה ומספרת אותו לקבוצה בלי להראות את המסך. אם יש טלפון אחד, העבירו אותו ביניכן.</p>
+    <div class="race-practice-items">
+      <details name="vault-relay-clue" data-relay-clue><summary>רמז א׳ · תחנת הכוח</summary><p>הסוללה באה מיד לפני האנטנה.</p></details>
+      <details name="vault-relay-clue" data-relay-clue><summary>רמז ב׳ · עמדת הקשר</summary><p>המפתח בא מיד אחרי האנטנה.</p></details>
+      <details name="vault-relay-clue" data-relay-clue><summary>רמז ג׳ · הארכיון</summary><p>התיק נכנס אחרון.</p></details>
+    </div>
+    <p>איזה סדר עובד לפי כל שלושת הרמזים? הסבירו בקול איזה רמז פוסל כל סדר אחר.</p>
+    <div class="race-practice-actions" role="group" aria-label="בחרו סדר מסירה">
+      <button type="button" data-practice-answer="false" aria-pressed="false">אנטנה, מפתח, סוללה, תיק</button>
+      <button type="button" data-practice-answer="false" aria-pressed="false">מפתח, סוללה, אנטנה, תיק</button>
+      <button type="button" data-practice-answer="true" aria-pressed="false">סוללה, אנטנה, מפתח, תיק</button>
+      <button type="button" data-practice-answer="false" aria-pressed="false">תיק, סוללה, אנטנה, מפתח</button>
+    </div><p data-practice-feedback role="status" aria-live="polite"></p>
     <button type="button" data-practice-skip>סגרו את התרגול</button>
   </div>
 </details>
