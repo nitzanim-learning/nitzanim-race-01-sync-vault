@@ -326,6 +326,35 @@ function Pt(e){if(k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRe
 </style>
 <link rel="stylesheet" href="./css/race-free-entry.css">
 <script src="./js/race-free-entry.js" defer></script>
+
+<style>
+  .race-return-map {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35em;
+    min-block-size: 44px;
+    padding: .28em .78em;
+    border: 1px solid #b8a7dc;
+    border-radius: 999px;
+    background: #fff;
+    color: #281b54;
+    box-shadow: 0 2px 7px #0e092d40;
+    font: 700 .9rem/1.15 system-ui, sans-serif;
+    text-decoration: none;
+  }
+  .race-return-map:hover { background: #f4efff; color: #281b54; }
+  .race-return-map:focus-visible { outline: 3px solid #6844b8; outline-offset: 2px; }
+  body > .race-return-map {
+    position: fixed;
+    inset-block-end: max(.5rem, env(safe-area-inset-bottom));
+    inset-inline-end: max(.5rem, env(safe-area-inset-left));
+    z-index: 40;
+  }
+  dialog > .race-return-map { margin-block-start: .6rem; }
+  @media print { .race-return-map { display: none; } }
+</style>
 </head>
 <body><button id="race-splash" type="button" hidden aria-label="דלגו על מסך הפתיחה"><img src="./assets/nitzi.svg" alt="" width="96" height="96"><span>כספת ניצנים</span><small>נגיעה לדילוג</small></button><canvas id="pulse-confetti" hidden aria-hidden="true"></canvas><a class="skip" href="#game">דילוג למשימה</a><div class="frame"><header><button aria-label="סמל ניצנים. לחיצה ארוכה פותחת את שער המדריכה" id="logo" class="logo race-official-brand"><img src="./css/nitzanim-official.png" alt="" width="900" height="236"></button><div class="identity"><b>מרוץ ניצנים</b><span>יום הנערה / תחנה 01</span></div><button aria-pressed="false" id="sound" class="quiet sound">סאונד <span aria-hidden="true">◔</span></button><time id="race-timer" aria-label="זמן שחלף במרוץ" dir="ltr" hidden></time></header>
 <main id="game"><aside id="active-terminal" class="active-terminal" hidden aria-label="המסוף שלי"><span>המסוף שלי</span><b id="active-terminal-id" dir="ltr"></b></aside>
@@ -440,5 +469,21 @@ function Pt(e){if(k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRe
   // Defer first inspection until the station's own startup scripts have run.
   document.addEventListener('DOMContentLoaded', watch, { once: true });
 })();
+</script>
+<a class="race-return-map" href="https://nitzanim-learning.github.io/nitzanim-race-hub/#stations-heading"><span aria-hidden="true">→</span> לבחירת משימה</a>
+<script>
+  (() => {
+    const returnLink = document.querySelector('body > .race-return-map');
+    function addModalLink(dialog) {
+      if (dialog.matches('dialog[open]') && !dialog.querySelector(':scope > .race-return-map')) {
+        dialog.append(returnLink.cloneNode(true));
+      }
+    }
+    // Native dialogs make the page link inert. Keep the same exit inside the active dialog.
+    document.querySelectorAll('dialog[open]').forEach(addModalLink);
+    new MutationObserver(records => {
+      for (const { target } of records) addModalLink(target);
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  })();
 </script>
 </body></html>
