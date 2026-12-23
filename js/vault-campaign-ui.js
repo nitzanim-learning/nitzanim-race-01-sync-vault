@@ -23,6 +23,7 @@ export function mountMission(panel, state, role, submit) {
     title.textContent = 'החדר כבר במשימה';
     field.hidden = true;
     panel.querySelector('#mission-clue').hidden = true;
+    panel.querySelector('#mission-from').hidden = true;
     setText(status, 'בחרתן מסוף שלא השתתף בתחילת החדר. חזרו לחדר בטלפון שכבר השתתף, או פתחו חדר חדש.');
     return () => {};
   }
@@ -32,8 +33,14 @@ export function mountMission(panel, state, role, submit) {
   panel.querySelector('#mission-index').textContent = `מנעול ${state.mission + 1} מתוך ${MISSION_COUNT}`;
   panel.querySelector('#mission-role').textContent = `מסוף ${role}`;
   panel.querySelector('#mission-instruction').textContent = mission.instruction;
-  panel.querySelector('#mission-from').textContent = `את ההנחיה שלך מחזיק מסוף ${clueFrom}.`;
-  panel.querySelector('#mission-clue h3').textContent = peerImages ? `תארי את התמונות למסוף ${clueFor}` : `הקריאי למסוף ${clueFor}`;
+  const terminal = id => make('bdi', id);
+  panel.querySelector('#mission-from').replaceChildren(
+    make('strong', 'הרמז שאת צריכה:'), ' בקשי אותו ממסוף ', terminal(clueFrom), '.'
+  );
+  panel.querySelector('#mission-clue h3').replaceChildren(
+    peerImages ? 'הרמז שאת נותנת: תארי את התמונות למסוף ' : 'הרמז שאת נותנת: הקריאי אותו למסוף ',
+    terminal(clueFor)
+  );
   const clue = panel.querySelector('#mission-clue p');
   if (peerImages) {
     clue.classList.add('mission-gear-images');
