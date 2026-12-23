@@ -276,7 +276,7 @@ function draw(view) {
     d('#start').hidden = !!state;
     d('#start').disabled = !online || !!state || count !== capacity || !ownsRole;
   }
-  if (currentUpdate) currentUpdate(state, ready, waiting);
+  if (currentUpdate) currentUpdate(state, ready, waiting, { online, connection, winners });
   const step = stage === 'UNLOCKED' ? MISSION_COUNT + 1 : stage.startsWith('LOCK_') ? state.mission + 1 : 0;
   for (const item of document.querySelectorAll('[data-rail]')) {
     const n = Number(item.dataset.rail);
