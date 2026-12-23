@@ -358,10 +358,13 @@ function Pt(e){if(k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRe
   }
   dialog > .race-return-map { margin-block-start: .6rem; }
   @media print { .race-return-map { display: none; } }
+  .race-clock-finish { margin-block: .35rem .65rem; padding: .45rem .7rem; border: 1px solid currentColor; border-radius: .65rem; max-inline-size: 37rem; font-size: .88rem; }
+  .race-clock-finish a { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: .13em; }
+  .race-clock-finish[hidden], #race-timer[hidden] { display: none !important; }
 </style>
 </head>
-<body><button id="race-splash" type="button" hidden aria-label="דלגו על מסך הפתיחה"><img src="./assets/nitzi.svg" alt="" width="96" height="96"><span>כספת ניצנים</span><small>נגיעה לדילוג</small></button><canvas id="pulse-confetti" hidden aria-hidden="true"></canvas><a class="skip" href="#game">דילוג למשימה</a><div class="frame"><header><button aria-label="סמל ניצנים. לחיצה ארוכה פותחת את שער המדריכה" id="logo" class="logo race-official-brand"><img src="./css/nitzanim-official.png" alt="" width="900" height="236"></button><div class="identity"><b>מרוץ ניצנים</b><span>יום הנערה / תחנה 01</span></div><button aria-pressed="false" id="sound" class="quiet sound">סאונד <span aria-hidden="true">◔</span></button><time id="race-timer" aria-label="זמן שחלף במרוץ" dir="ltr" hidden></time></header>
-<main id="game"><aside id="active-terminal" class="active-terminal" hidden aria-label="המסוף שלי"><span>המסוף שלי</span><b id="active-terminal-id" dir="ltr"></b></aside>
+<body><button id="race-splash" type="button" hidden aria-label="דלגו על מסך הפתיחה"><img src="./assets/nitzi.svg" alt="" width="96" height="96"><span>כספת ניצנים</span><small>נגיעה לדילוג</small></button><canvas id="pulse-confetti" hidden aria-hidden="true"></canvas><a class="skip" href="#game">דילוג למשימה</a><div class="frame"><header><button aria-label="סמל ניצנים. לחיצה ארוכה פותחת את שער המדריכה" id="logo" class="logo race-official-brand"><img src="./css/nitzanim-official.png" alt="" width="900" height="236"></button><div class="identity"><b>מרוץ ניצנים</b><span>יום הנערה / תחנה 01</span></div><button aria-pressed="false" id="sound" class="quiet sound">סאונד <span aria-hidden="true">◔</span></button><time id="race-timer" role="timer" aria-label="זמן שחלף במרוץ" dir="ltr" hidden></time></header>
+<main id="game"><p class="race-clock-finish" id="race-local-finish" hidden><span id="race-local-finish-status" role="status"></span> <a href="https://nitzanim-learning.github.io/nitzanim-race-hub/scoreboard.html">לוח התוצאות</a></p><aside id="active-terminal" class="active-terminal" hidden aria-label="המסוף שלי"><span>המסוף שלי</span><b id="active-terminal-id" dir="ltr"></b></aside>
 <section data-race-entry aria-label="כינוי הקבוצה והדירוג">
   <details>
     <summary data-race-entry-summary>התחלתן כאן? בחרו כינוי לפני המשימה</summary>

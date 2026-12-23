@@ -55,6 +55,50 @@ async function waitForOfflineShell(page) {
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? '')).toContain('sw.js');
 }
 
+test('after six local completions show the standings link instead of a ticking clock', async ({ page, context }) => {
+  const observedPosts = [];
+  context.on('request', request => { if (request.method() === 'POST') observedPosts.push(request.url()); });
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('finish-fixture')) return;
+    sessionStorage.setItem('finish-fixture', '1');
+    const key = 'nitzanim_v1_';
+    localStorage.setItem(key + 'team_name', 'צוות בדיקת תצוגה');
+    localStorage.setItem(key + 'hub_registered_team', 'צוות בדיקת תצוגה');
+    localStorage.setItem(key + 'start_time', String(Date.now() - 10000));
+    for (let i = 1; i <= 5; i++) localStorage.setItem(key + `station0${i}_complete`, i % 2 ? '1' : 'true');
+  });
+  await page.goto(scope);
+  const clock = page.locator('#race-timer'), saved = page.locator('#race-local-finish');
+  await expect(clock).toBeVisible();
+  await expect(saved).toBeHidden();
+  const prior = await clock.textContent();
+  await expect.poll(() => clock.textContent(), { timeout: 4000 }).not.toBe(prior);
+  await page.evaluate(() => {
+    localStorage.setItem('nitzanim_v1_station06_complete', '1');
+    window.dispatchEvent(new Event('race:station-complete'));
+  });
+  await expect(clock).toBeHidden();
+  await expect(saved.getByRole('status')).toHaveText('6 מתוך 6 שמורות במכשיר. את הזמן לדירוג בדקו בחיבור לרשת:');
+  await expect(saved.getByRole('link', { name: 'לוח התוצאות' })).toHaveAttribute('href', 'https://nitzanim-learning.github.io/nitzanim-race-hub/scoreboard.html');
+  await expect(page.locator('[data-race-entry-summary]')).not.toContainText('הזמן רץ');
+  expect(await page.evaluate(() => localStorage.getItem('nitzanim_v1_hub_finished_at'))).toBeNull();
+  await page.reload();
+  await expect(saved).toBeVisible();
+  await expect(clock).toBeHidden();
+  const helper = await context.newPage();
+  const helperURL = new URL('finish-test-helper.html', page.url()).href;
+  await helper.route(helperURL, route => route.fulfill({contentType:'text/html', body:'<title>Same-origin test helper</title>'}));
+  await helper.goto(helperURL);
+  await helper.evaluate(() => localStorage.removeItem('nitzanim_v1_station06_complete'));
+  await expect(clock).toBeVisible();
+  await expect(saved).toBeHidden();
+  await helper.evaluate(() => localStorage.setItem('nitzanim_v1_station06_complete', 'true'));
+  await expect(clock).toBeHidden();
+  await expect(saved).toBeVisible();
+  await helper.close();
+  expect(observedPosts.filter(url => url.includes('/rest/v1/race_progress'))).toEqual([]);
+});
+
 test('map is RTL and team registration is write-once across reloads', async ({ page, context }) => {
   await page.goto(scope);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
