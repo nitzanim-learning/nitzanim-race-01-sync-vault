@@ -58,6 +58,9 @@ a.route-node:hover { border-color: var(--green); text-decoration: underline; }
 .station-placeholder i:nth-of-type(2) { width: min(14rem, 60%); }
 #station-toast { position: fixed; z-index: 6; inset-block-end: max(var(--space-2), env(safe-area-inset-bottom)); inset-inline-start: var(--space-2); max-inline-size: calc(100vw - 2 * var(--space-2)); pointer-events: none; }
 #station-toast:not(:empty) { border: 1px solid var(--blue); padding: .65rem .85rem; border-radius: 10px; background: var(--body); color: var(--text); box-shadow: 0 8px 24px #0009; animation: station-enter var(--ease); }
+@media (max-width: 620px) {
+  #station-toast { inset-block-end: calc(max(.5rem, env(safe-area-inset-bottom)) + 3.25rem); }
+}
 #discussion-dialog form { margin: 0; }
 #discussion-open { margin-block-start: var(--space-1); }
 .panel[data-entering] { animation: station-enter var(--ease); }
