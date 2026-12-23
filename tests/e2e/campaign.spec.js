@@ -197,10 +197,12 @@ for (const roles of [3, 4].map(size => ROLES.slice(0,size))) {
         if (i === 1 && roles.length === 3) {
           const absent = phones.at(-1);
           await absent.context.setOffline(true);
-          await expect(absent.page.locator('#mission-status')).toContainText('מחכות שכל המסופים יחזרו');
+          await expect(absent.page.locator('#mission-status')).toContainText('הטלפון הזה לא מחובר');
           await expect(phones[1].page.locator('#mission-submit')).toBeDisabled({ timeout: 12000 });
-          await expect(phones[1].page.locator('#mission-status')).toContainText('מחכות שכל המסופים יחזרו', { timeout: 12000 });
+          await expect(phones[1].page.locator('#mission-status')).toContainText(`מחכות לחיבור של מסוף ${absent.role}`, { timeout: 12000 });
           await expect(phones[1].page.locator('fieldset')).toHaveJSProperty('disabled', true);
+          await expect(host.locator('#mission-status')).toContainText('התשובות שאושרו נשמרו.');
+          await screenshot('reconnect', '#mission-status');
           await expect(host.locator('#mission-progress-text')).toHaveText('1 מתוך 3 מסופים אישרו');
           await absent.context.setOffline(false);
           await host.reload();
