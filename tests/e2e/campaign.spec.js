@@ -162,7 +162,11 @@ for (const roles of [3, 4].map(size => ROLES.slice(0,size))) {
           await expect(p.page.getByRole('heading', { name: mission.title, exact: true })).toBeVisible();
           const state = await stateOf(p.page);
           expect(state.group).toEqual(roles);
-          const peer = vaultPartners(state.group, p.role).clueFor;
+          const { clueFrom, clueFor: peer } = vaultPartners(state.group, p.role);
+          expect(clueFrom).not.toBe(peer);
+          await expect(p.page.locator('#mission-from')).toHaveText(`הרמז שאת צריכה: בקשי אותו ממסוף ${clueFrom}.`);
+          const outgoing = mission.id === 'gear' ? 'תארי את התמונות למסוף' : 'הקריאי אותו למסוף';
+          await expect(p.page.locator('#mission-clue h3')).toHaveText(`הרמז שאת נותנת: ${outgoing} ${peer}`);
           if (mission.id === 'gear') {
             await expect(p.page.locator('#mission-clue p')).toHaveText('');
             await expect(p.page.locator('#mission-clue img')).toHaveCount(2);
