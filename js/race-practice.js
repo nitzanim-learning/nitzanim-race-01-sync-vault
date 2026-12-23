@@ -3,7 +3,7 @@
 // Practice is entirely on this screen: no storage, requests, timer, or score.
 document.addEventListener('click', event => {
   const button = event.target.closest('button[data-practice-answer], button[data-practice-skip]');
-  const card = button?.closest('details[data-station-practice]');
+  const card = button?.closest('details[data-station-practice], [data-vault-rehearsal-round]');
   if (!card) return;
   const feedback = card.querySelector('[data-practice-feedback]');
   const choices = card.querySelectorAll('button[data-practice-answer]');
