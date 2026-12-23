@@ -31,14 +31,16 @@ export function initRaceChrome() {
     welcome.textContent = name ? `צוות ${name}, הגעתן לכספת!` : 'ניצי כאן. מוכנות לפתוח את הכספת?';
     const start = name && name === read('localStorage', 'nitzanim_v1_hub_registered_team') ? Number(read('localStorage', 'nitzanim_v1_start_time')) : NaN;
     const now = Date.now();
-    timer.hidden = !(start > 0 && start <= now);
-    if (timer.hidden) return;
+    const started = start > 0 && start <= now;
+    const allSaved = window.RaceFreeEntry?.showLocalFinish(started);
+    timer.hidden = !started || allSaved;
+    if (timer.hidden) { timer.textContent = ''; return; }
     const elapsed = Math.floor((now - start) / 1000);
     const text = [Math.floor(elapsed / 60), elapsed % 60].map(x => String(x).padStart(2, '0')).join(':');
     if (timer.textContent !== text) timer.textContent = text;
   };
   render();
-  window.addEventListener('race:registration', render);
+  for (const event of ['race:registration', 'race:station-complete', 'pageshow', 'storage']) window.addEventListener(event, render);
   setInterval(render, 1000);
   const splash = get('#race-splash');
   if (splash && !reduced.matches && read('sessionStorage', 'nitzanim_v5_station01_splash') !== '1') {

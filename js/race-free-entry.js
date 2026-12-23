@@ -22,23 +22,34 @@
     const start = Number(read('start_time'));
     return team && team === read(marker) && Number.isFinite(start) && start > 0 ? { team, start } : null;
   };
-  window.RaceFreeEntry = Object.freeze({ progressTeam: () => official()?.team || 'קבוצה' });
-  const begun = () => [1, 2, 3, 4, 5, 6].some(station => ['true', '1'].includes(read(`station0${station}_complete`)));
+  const localCompletionCount = () => [1, 2, 3, 4, 5, 6].filter(station => ['true', '1'].includes(read(`station0${station}_complete`))).length;
+  const begun = () => localCompletionCount() > 0;
+  const showLocalFinish = started => {
+    const finish = document.getElementById('race-local-finish');
+    const status = document.getElementById('race-local-finish-status');
+    const allSaved = started && localCompletionCount() === 6;
+    if (finish && status && finish.hidden === allSaved) {
+      finish.hidden = !allSaved;
+      status.textContent = allSaved ? '6 מתוך 6 שמורות במכשיר. את הזמן לדירוג בדקו בחיבור לרשת:' : '';
+    }
+    return allSaved;
+  };
+  window.RaceFreeEntry = Object.freeze({ progressTeam: () => official()?.team || 'קבוצה', showLocalFinish });
   let busy = false;
   const tell = text => { status.textContent = text; };
   const repaint = () => {
     const registered = official();
-    const alreadyStarted = begun();
+    const count = localCompletionCount(), alreadyStarted = count > 0;
     const online = navigator.onLine;
     const saved = currentName();
-    greeting.textContent = registered ? 'כינוי הקבוצה נשמר והזמן רץ' : saved ? 'כינוי הקבוצה והדירוג' : 'התחלתן כאן? בחרו כינוי לפני המשימה';
+    greeting.textContent = registered ? (count === 6 ? 'כינוי הקבוצה נשמר · 6 מתוך 6 במכשיר' : 'כינוי הקבוצה נשמר והזמן רץ') : saved ? 'כינוי הקבוצה והדירוג' : 'התחלתן כאן? בחרו כינוי לפני המשימה';
     form.hidden = !!registered || (alreadyStarted && !!saved);
     rank.disabled = busy || !online || alreadyStarted;
     local.disabled = busy;
     name.readOnly = busy;
     if (registered) {
       const team = document.createElement('bdi'); team.textContent = registered.team;
-      help.replaceChildren('נרשמתן בשם ', team, '. סרקו את התחנה שאליה הגעתן באותו טלפון ובאותו דפדפן.');
+      help.replaceChildren('נרשמתן בשם ', team, count === 6 ? '. כל שש התחנות שמורות במכשיר; את הזמן לדירוג בדקו בלוח התוצאות בחיבור לרשת.' : '. סרקו את התחנה שאליה הגעתן באותו טלפון ובאותו דפדפן.');
     } else if (alreadyStarted) {
       help.textContent = 'כבר שמורה במכשיר השלמה בלי זינוק רשמי. אפשר להמשיך ולשמור כינוי לתעודה, ללא דירוג זמן.';
     } else if (!online) {
