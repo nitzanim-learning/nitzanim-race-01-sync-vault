@@ -328,6 +328,10 @@ function Pt(e){if(k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRe
 <script src="./js/race-free-entry.js" defer></script>
 
 <style>
+  @media screen {
+    html { scroll-padding-block-end: calc(4rem + env(safe-area-inset-bottom)); }
+    body { padding-block-end: calc(4rem + env(safe-area-inset-bottom)); }
+  }
   .race-return-map {
     box-sizing: border-box;
     display: inline-flex;
@@ -346,7 +350,7 @@ function Pt(e){if(k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRe
   }
   .race-return-map:hover { background: #f4efff; color: #281b54; }
   .race-return-map:focus-visible { outline: 3px solid #6844b8; outline-offset: 2px; }
-  body > .race-return-map {
+  #race-return-nav > .race-return-map {
     position: fixed;
     inset-block-end: max(.5rem, env(safe-area-inset-bottom));
     inset-inline-end: max(.5rem, env(safe-area-inset-left));
@@ -470,10 +474,10 @@ function Pt(e){if(k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRe
   document.addEventListener('DOMContentLoaded', watch, { once: true });
 })();
 </script>
-<a class="race-return-map" href="https://nitzanim-learning.github.io/nitzanim-race-hub/#stations-heading"><span aria-hidden="true">→</span> לבחירת משימה</a>
+<nav id="race-return-nav" aria-label="ניווט המרוץ"><a class="race-return-map" href="https://nitzanim-learning.github.io/nitzanim-race-hub/#stations-heading"><span aria-hidden="true">→</span> לבחירת משימה</a></nav>
 <script>
   (() => {
-    const returnLink = document.querySelector('body > .race-return-map');
+    const returnLink = document.querySelector('#race-return-nav > .race-return-map');
     function addModalLink(dialog) {
       if (dialog.matches('dialog[open]') && !dialog.querySelector(':scope > .race-return-map')) {
         dialog.append(returnLink.cloneNode(true));
