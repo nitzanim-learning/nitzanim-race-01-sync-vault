@@ -225,6 +225,15 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   await page.locator('#staff-release').click();
   await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
   await expect.poll(() => posts).toEqual([{ team_name: 'כינוי לבדיקה', station: 1 }]);
+  const toast = page.locator('#station-toast');
+  await expect(toast).toContainText('הושלמה');
+  const overlap = await toast.evaluate(node => {
+    const a = node.getBoundingClientRect();
+    const b = document.querySelector('#race-return-nav > .race-return-map').getBoundingClientRect();
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  });
+  expect(overlap, 'completion toast does not cover the persistent map return').toBe(false);
+  if (process.env.CAPTURE_COMPLETE) await page.screenshot({path:`/downloads/vault-completion-clear-${page.viewportSize().width}.png`,animations:'disabled'});
   const practice = page.locator('[data-station-practice]');
   const clockBefore = await page.evaluate(key => localStorage.getItem(key), startKey);
   await expect(practice).toBeVisible();
@@ -241,15 +250,30 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   await clues.nth(2).locator('summary').click();
   await expect(clues.nth(1)).not.toHaveAttribute('open', '');
   await expect(clues.nth(2).locator('p')).toBeVisible();
-  await expect(practice.locator('[data-practice-answer]')).toHaveCount(4);
-  await practice.locator('[data-practice-answer="false"]').first().click();
-  await expect(practice.locator('[data-practice-feedback]')).toContainText('עוד ניסיון');
-  await practice.locator('[data-practice-answer="true"]').click();
-  await expect(practice.locator('[data-practice-feedback]')).toContainText('נכון');
+  await expect(practice.locator(':scope > div > .race-practice-actions [data-practice-answer]')).toHaveCount(4);
+  await practice.locator(':scope > div > .race-practice-actions [data-practice-answer="false"]').first().click();
+  await expect(practice.locator(':scope > div > [data-practice-feedback]')).toContainText('עוד ניסיון');
+  await practice.locator(':scope > div > .race-practice-actions [data-practice-answer="true"]').click();
+  await expect(practice.locator(':scope > div > [data-practice-feedback]')).toContainText('נכון');
   if (process.env.CAPTURE_RELAY) {
     await expect(page.locator('#station-toast')).toHaveText('', {timeout:10000});
     await practice.locator('[data-relay-clue]').last().evaluate(n=>n.scrollIntoView({block:'center'}));
     await page.screenshot({path:`/downloads/vault-relay-${page.viewportSize().width}.png`,animations:'disabled'});
+  }
+  const readback = practice.locator('#relay-readback');
+  await expect(readback).not.toHaveAttribute('open', '');
+  await readback.locator(':scope > summary').click();
+  const cases = readback.locator('[data-vault-rehearsal-round]');
+  await cases.first().locator('[data-practice-answer="false"]').click();
+  await expect(cases.first().getByRole('status')).toContainText('לא אומר אם מותר');
+  await cases.first().locator('[data-practice-answer="true"]').press('Enter');
+  await expect(cases.first().getByRole('status')).toContainText('שומרת על הסדר');
+  await cases.last().locator('[data-practice-answer="true"]').click();
+  await expect(cases.last().getByRole('status')).toContainText('נקודת ייחוס');
+  await axe(page);
+  if (process.env.CAPTURE_READBACK) {
+    await readback.evaluate(n=>n.scrollIntoView({block:'center'}));
+    await page.screenshot({path:`/downloads/vault-readback-${page.viewportSize().width}.png`,animations:'disabled'});
   }
   await practice.locator('[data-practice-skip]').click();
   await expect(practice).not.toHaveAttribute('open', '');
