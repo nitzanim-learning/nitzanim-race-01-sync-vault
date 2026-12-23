@@ -446,6 +446,27 @@ function Pt(e){if(k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRe
       <button type="button" data-practice-answer="true" aria-pressed="false">סוללה, אנטנה, מפתח, תיק</button>
       <button type="button" data-practice-answer="false" aria-pressed="false">תיק, סוללה, אנטנה, מפתח</button>
     </div><p data-practice-feedback role="status" aria-live="polite"></p>
+    <details class="ux-more" id="relay-readback">
+      <summary>עוד אימון צוותי: חזרו על הרמז בלי לשנות אותו</summary>
+      <p>אחת קוראת את הרמז, השנייה בוחרת איך לחזור עליו. בחרו תשובה שבודקת את מה שנאמר בלי לנחש פרט חסר.</p>
+      <section class="readback-case" data-vault-rehearsal-round aria-labelledby="readback-time">
+        <h3 id="readback-time">מקרה א׳: מה פירוש אחרי?</h3>
+        <p><strong>הרמז ששמעתן:</strong> ״שימו את התיק אחרי המפתח״.</p>
+        <div class="race-practice-actions" role="group" aria-label="בדיקת הרמז על התיק">
+          <button type="button" data-practice-answer="false" data-practice-reason="זה מוסיף את המילה ״מיד״. הרמז המקורי לא אומר אם מותר פריט באמצע." aria-pressed="false">התיק מיד אחרי המפתח, נכון?</button>
+          <button type="button" data-practice-answer="true" data-practice-reason="שאלה טובה. היא שומרת על הסדר ושואלת במפורש אם מותר משהו באמצע." aria-pressed="false">מיד אחרי המפתח, או שמותר משהו באמצע?</button>
+        </div><p data-practice-feedback role="status"></p>
+      </section>
+      <section class="readback-case" data-vault-rehearsal-round aria-labelledby="readback-side">
+        <h3 id="readback-side">מקרה ב׳: שמאל של מי?</h3>
+        <p><strong>הרמז ששמעתן:</strong> ״שימו את האנטנה בצד שמאל״. אתן עומדות משני צדי השולחן.</p>
+        <div class="race-practice-actions" role="group" aria-label="בדיקת הרמז על האנטנה">
+          <button type="button" data-practice-answer="true" data-practice-reason="שאלה טובה. נקודת ייחוס משותפת תשמור על ההוראה גם כשמסתכלות מכיוונים שונים." aria-pressed="false">איזה חפץ קרוב לצד שהתכוונת אליו?</button>
+          <button type="button" data-practice-answer="false" data-practice-reason="זה מניח ששתיכן רואות אותו צד. כשתעמדו זו מול זו, שמאל של אחת יכול להיות ימין של השנייה." aria-pressed="false">ברור, אניח אותה בשמאל שלי.</button>
+        </div><p data-practice-feedback role="status"></p>
+      </section>
+      <p>עכשיו החליפו תפקידים והמציאו רמז קצר שאפשר להבין בשתי דרכים. בדקו אם החברה מזהה מה כדאי לשאול.</p>
+    </details>
     <button type="button" data-practice-skip>סגרו את התרגול</button>
   </div>
 </details>
