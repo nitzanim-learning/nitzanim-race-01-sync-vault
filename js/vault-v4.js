@@ -3,8 +3,8 @@ const current = 1;
 const destinations = [
   ['כספת ניצנים', 'nitzanim-race-01-sync-vault'],
   ['קליק קבוצתי', 'nitzanim-race-02-group-photo'],
-  ['מכבש המניפסטים', 'nitzanim-race-03-local-ai-manifesto'],
-  ['קיר הקולות', 'nitzanim-race-04-external-wall'],
+  ['מעבדת הפתרונות', 'nitzanim-race-03-local-ai-manifesto'],
+  ['מערכת הקולות', 'nitzanim-race-04-external-wall'],
   ['מעגל האמון והקול', 'nitzanim-race-05-social-circle'],
   ['מעבדת Python', 'nitzanim-race-06-python-lab'],
 ];
