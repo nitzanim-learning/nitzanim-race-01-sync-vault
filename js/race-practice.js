@@ -10,11 +10,18 @@ document.addEventListener('click', event => {
   if (button.hasAttribute('data-practice-skip')) {
     for (const option of choices) option.setAttribute('aria-pressed', 'false');
     for (const output of card.querySelectorAll('[data-practice-feedback]')) output.textContent = '';
+    for (const result of card.querySelectorAll('[data-clue-result]')) result.hidden = true;
     const readback = card.querySelector('#relay-readback');
     if (readback) readback.open = false;
     card.open = false;
     card.querySelector('summary').focus();
     return;
+  }
+  if (button.hasAttribute('data-clue-query')) {
+    const result = card.closest('[data-vault-clue-lab]').querySelector('[data-clue-result]');
+    result.hidden = button.dataset.practiceAnswer !== 'true';
+    for (const option of result.querySelectorAll('button[data-practice-answer]')) option.setAttribute('aria-pressed', 'false');
+    result.querySelector('[data-practice-feedback]').textContent = '';
   }
   for (const option of choices) option.setAttribute('aria-pressed', String(option === button));
   feedback.textContent = button.dataset.practiceReason || (button.dataset.practiceAnswer === 'true'
