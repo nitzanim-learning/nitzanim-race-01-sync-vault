@@ -214,7 +214,7 @@ export function mountMission(panel, state, role, submit) {
     }
   }
 
-  return (current, ready, pending) => {
+  return (current, ready, pending, { online, connection, winners }) => {
     const receipt = current.receipt[role];
     if (receipt?.id > lastReceipt) {
       lastReceipt = receipt.id;
@@ -230,7 +230,17 @@ export function mountMission(panel, state, role, submit) {
     }
     progress.value = taken.length;
     setText(panel.querySelector('#mission-progress-text'), `${taken.length} מתוך ${current.group.length} מסופים אישרו`);
-    setText(status, done ? 'המסוף שלך אישר. מחכות לשאר הצוות.' : paused ? 'מחכות שכל המסופים יחזרו. מה שהצוות כבר אישר נשמר.' : sending ? 'ממתינות לאישור מהחדר…' : receipt && !receipt.ok && !hasNewInput ? 'הבחירה לא התקבלה. בדקו את ההנחיה או את הלוח ונסו שוב.' : '');
+    const missing = paused && connection === 'online' && online ? current.group.filter(id => id !== role && !winners[id]) : [];
+    let hold = '';
+    if (paused) {
+      if (!online) hold = 'הטלפון הזה לא מחובר. חברו אותו לרשת והישארו באותו מסוף.';
+      else if (missing.length) {
+        const list = new Intl.ListFormat('he', { style: 'short' }).format(missing.map(id => `מסוף ${id}`));
+        hold = `מחכות לחיבור של ${list}. חזרו לאותו חדר ולאותו מסוף.`;
+      } else hold = 'בודקות את החיבור לחדר. הישארו באותו מסוף.';
+      hold += ' התשובות שאושרו נשמרו.';
+    }
+    setText(status, hold || (done ? 'המסוף שלך אישר. מחכות לשאר הצוות.' : sending ? 'ממתינות לאישור מהחדר…' : receipt && !receipt.ok && !hasNewInput ? 'הבחירה לא התקבלה. בדקו את ההנחיה או את הלוח ונסו שוב.' : ''));
     gates();
   };
 }
