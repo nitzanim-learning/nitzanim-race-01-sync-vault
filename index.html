@@ -465,6 +465,29 @@ function Pt(e){if(k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRe
           <button type="button" data-practice-answer="false" data-practice-reason="זה מניח ששתיכן רואות אותו צד. כשתעמדו זו מול זו, שמאל של אחת יכול להיות ימין של השנייה." aria-pressed="false">ברור, אניח אותה בשמאל שלי.</button>
         </div><p data-practice-feedback role="status"></p>
       </section>
+      <section class="readback-case" data-vault-clue-lab aria-labelledby="readback-gap">
+        <h3 id="readback-gap">מקרה ג׳: איזו שאלה תכריע?</h3>
+        <p>אמרו לכן שהמסירה תהיה במקום שמסומן בכוכב. שני מקומות עדיין מתאימים. איזו שאלה תעזור לכן להבדיל ביניהם?</p>
+        <ul>
+          <li><strong>הגשר:</strong> כוכב ומפתח</li>
+          <li><strong>הספרייה:</strong> כוכב ופעמון</li>
+          <li><strong>החצר:</strong> עיגול ומפתח</li>
+        </ul>
+        <section data-vault-rehearsal-round aria-label="בחירת שאלה">
+          <div class="race-practice-actions">
+            <button type="button" data-clue-query data-practice-answer="false" data-practice-reason="כן, יש כוכב. את זה כבר ידעתן. עדיין צריך להבדיל בין הגשר לספרייה." aria-pressed="false">האם יש שם כוכב?</button>
+            <button type="button" data-clue-query data-practice-answer="true" data-practice-reason="כן, יש שם מפתח. עכשיו חברו את שתי התשובות." aria-pressed="false">האם יש שם מפתח?</button>
+          </div><p data-practice-feedback role="status"></p>
+        </section>
+        <section data-vault-rehearsal-round data-clue-result aria-label="בחירת מקום המסירה" hidden>
+          <p>איפה יש גם כוכב וגם מפתח?</p>
+          <div class="race-practice-actions">
+            <button type="button" data-practice-answer="true" data-practice-reason="נכון. הגשר מתאים לשני הרמזים. הסבירו לחברה למה כל מקום אחר נפסל." aria-pressed="false">בגשר</button>
+            <button type="button" data-practice-answer="false" data-practice-reason="בספרייה יש כוכב, אבל אין מפתח." aria-pressed="false">בספרייה</button>
+            <button type="button" data-practice-answer="false" data-practice-reason="בחצר יש מפתח, אבל הסימן שם הוא עיגול ולא כוכב." aria-pressed="false">בחצר</button>
+          </div><p data-practice-feedback role="status"></p>
+        </section>
+      </section>
       <p>עכשיו החליפו תפקידים והמציאו רמז קצר שאפשר להבין בשתי דרכים. בדקו אם החברה מזהה מה כדאי לשאול.</p>
     </details>
     <button type="button" data-practice-skip>סגרו את התרגול</button>
