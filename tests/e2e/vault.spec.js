@@ -254,6 +254,28 @@ test('V5: Simon replays an incorrect sequence and opens the optional bonus; triv
   await expect(page).toHaveURL(next);
 });
 
+test('optional clue rehearsal gives feedback without touching room, finish or clock', async ({ page }) => {
+  await page.goto(scope);
+  const practice = page.locator('#vault-rehearsal');
+  await expect(practice).toBeVisible();
+  await expect(page.locator('#create')).toBeEnabled();
+  await practice.locator(':scope > summary').click();
+  const round = practice.locator('[data-vault-rehearsal-round]');
+  await round.first().locator('details summary').click();
+  await expect(round.first().locator('details p')).toBeVisible();
+  await round.first().locator('[data-practice-answer="false"]').first().click();
+  await expect(round.first().locator('[role="status"]')).toContainText('עוד ניסיון');
+  await round.first().locator('[data-practice-answer="true"]').click();
+  await expect(round.first().locator('[role="status"]')).toContainText('נכון');
+  await round.last().locator('[data-practice-answer="true"]').press('Enter');
+  await expect(round.last().locator('[role="status"]')).toContainText('נכון');
+  await expect(page.locator('#create')).toBeEnabled();
+  await expect(page.locator('#pass')).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), startKey)).toBeNull();
+  expect(await page.evaluate(key => localStorage.getItem(key), complete)).toBeNull();
+  await axe(page);
+});
+
 test('rooms are the only entry, hints are progressive, and the cached shell gives offline guidance', async ({ page, context }) => {
   await page.goto(scope);
   await expect(page.getByRole('heading', { name: 'משחקות יחד ב־2 עד 20 טלפונים' })).toBeVisible();
