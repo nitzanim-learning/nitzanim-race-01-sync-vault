@@ -189,7 +189,7 @@ const demoPin = async page => {
   await page.locator('#staff-form button[type=submit], #staff-form button.primary').click();
 };
 
-test('V5: PIN opens a menu, isolated demo writes nothing, explicit release records once', async ({ page }) => {
+test('V5: PIN opens a menu, isolated demo writes nothing, explicit release records once', async ({ page, context }) => {
   const posts = [];
   await page.route('**/rest/v1/race_progress*', route => {
     const request = route.request();
@@ -263,13 +263,36 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   const readback = practice.locator('#relay-readback');
   await expect(readback).not.toHaveAttribute('open', '');
   await readback.locator(':scope > summary').click();
-  const cases = readback.locator('[data-vault-rehearsal-round]');
+  const cases = readback.locator(':scope > [data-vault-rehearsal-round]');
   await cases.first().locator('[data-practice-answer="false"]').click();
   await expect(cases.first().getByRole('status')).toContainText('לא אומר אם מותר');
   await cases.first().locator('[data-practice-answer="true"]').press('Enter');
   await expect(cases.first().getByRole('status')).toContainText('שומרת על הסדר');
   await cases.last().locator('[data-practice-answer="true"]').click();
   await expect(cases.last().getByRole('status')).toContainText('נקודת ייחוס');
+  const gap = readback.locator('[data-vault-clue-lab]');
+  const query = gap.locator('[data-clue-query]');
+  const result = gap.locator('[data-clue-result]');
+  await expect(result).toBeHidden();
+  await query.first().click();
+  await expect(gap.getByRole('status').first()).toContainText('את זה כבר ידעתן');
+  await expect(result).toBeHidden();
+  await query.last().press('Enter');
+  await expect(result).toBeVisible();
+  await result.getByRole('button', {name:'בחצר'}).click();
+  await expect(result.getByRole('status')).toContainText('עיגול ולא כוכב');
+  await result.getByRole('button', {name:'בגשר'}).press('Enter');
+  await expect(result.getByRole('status')).toContainText('הגשר מתאים לשני הרמזים');
+  if (process.env.CAPTURE_GAP) {
+    await expect(page.locator('#station-toast')).toHaveText('', {timeout:10000});
+    await gap.evaluate(node => window.scrollBy(0, node.getBoundingClientRect().top - 119));
+    await page.screenshot({path:`/downloads/vault-question-${page.viewportSize().width}.png`,animations:'disabled'});
+  }
+  await query.first().click();
+  await expect(result).toBeHidden();
+  await expect(result.getByRole('status', {includeHidden:true})).toBeEmpty();
+  await query.last().click();
+  await expect(result.getByRole('button', {name:'בגשר'})).toHaveAttribute('aria-pressed', 'false');
   await axe(page);
   if (process.env.CAPTURE_READBACK) {
     await readback.evaluate(n=>n.scrollIntoView({block:'center'}));
@@ -278,6 +301,8 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   await practice.locator('[data-practice-skip]').click();
   await expect(practice).not.toHaveAttribute('open', '');
   await expect(practice.locator(':scope > summary')).toBeFocused();
+  await expect(result).toBeHidden();
+  await expect(readback).not.toHaveAttribute('open', '');
   await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
   expect(await page.evaluate(key => localStorage.getItem(key), startKey)).toBe(clockBefore);
   expect(posts).toHaveLength(1);
@@ -289,6 +314,18 @@ test('V5: PIN opens a menu, isolated demo writes nothing, explicit release recor
   await expect(page.locator('.v5-letter strong')).toHaveText('נ');
   await page.locator('#simon-panel summary').click();
   await axe(page);
+  await waitForOfflineShell(page);
+  await context.setOffline(true);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('#pass')).toHaveText('NIZ-1K9');
+  await practice.locator(':scope > summary').click();
+  await readback.locator(':scope > summary').click();
+  await expect(result).toBeHidden();
+  await query.last().press('Enter');
+  await result.getByRole('button', {name:'בגשר'}).press('Enter');
+  await expect(result.getByRole('status')).toContainText('הגשר מתאים לשני הרמזים');
+  expect(posts).toHaveLength(1);
+  await context.setOffline(false);
 });
 
 test('V5: Simon replays an incorrect sequence and opens the optional bonus; trivia can be skipped', async ({ page }) => {
