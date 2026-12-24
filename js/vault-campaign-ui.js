@@ -1,5 +1,5 @@
 import { missionFor, roleBrief } from './vault-campaign-missions.js';
-import { MISSION_COUNT } from './vault-campaign-state.js';
+import { missionCount } from './vault-campaign-state.js';
 
 const make = (tag, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
 const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
@@ -30,7 +30,7 @@ export function mountMission(panel, state, role, submit) {
 
   const { mission, clueFrom, clueFor, peerText, peerImages } = brief;
   title.textContent = mission.title;
-  panel.querySelector('#mission-index').textContent = `מנעול ${state.mission + 1} מתוך ${MISSION_COUNT}`;
+  panel.querySelector('#mission-index').textContent = `מנעול ${state.mission + 1} מתוך ${missionCount(state.version)}`;
   panel.querySelector('#mission-role').textContent = `מסוף ${role}`;
   panel.querySelector('#mission-instruction').textContent = mission.instruction;
   const terminal = id => make('bdi', id);
@@ -245,7 +245,7 @@ export function mountMission(panel, state, role, submit) {
   };
 }
 
-export function campaignHints(stage) {
+export function campaignHints(stage, version) {
   const match = /^LOCK_(\d+)$/.exec(stage);
-  return match ? missionFor(Number(match[1]) - 1)?.hints : undefined;
+  return match ? missionFor(Number(match[1]) - 1, version)?.hints : undefined;
 }
