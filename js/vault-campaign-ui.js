@@ -1,5 +1,5 @@
-import { missionFor, roleBrief } from './vault-campaign-missions.js';
-import { missionCount } from './vault-campaign-state.js';
+import { checkMission, missionFor, roleBrief } from './vault-campaign-missions.js';
+import { applyAttempt, createCampaign, missionCount } from './vault-campaign-state.js';
 
 const make = (tag, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
 const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
@@ -11,7 +11,7 @@ const button = (label, action, cls = 'quiet') => {
 };
 const rows = ['א', 'ב', 'ג', 'ד'];
 
-export function mountMission(panel, state, role, submit) {
+export function mountMission(panel, state, role, submit, { solo = false } = {}) {
   const brief = roleBrief(state, role);
   const title = panel.querySelector('h2');
   const field = panel.querySelector('fieldset');
@@ -28,16 +28,27 @@ export function mountMission(panel, state, role, submit) {
     return () => {};
   }
 
-  const { mission, clueFrom, clueFor, peerText, peerImages } = brief;
+  const { mission, clueFrom, clueFor } = brief;
+  const { peerText, peerImages } = solo ? roleBrief(state, clueFrom) : brief;
   title.textContent = mission.title;
   panel.querySelector('#mission-index').textContent = `מנעול ${state.mission + 1} מתוך ${missionCount(state.version)}`;
   panel.querySelector('#mission-role').textContent = `מסוף ${role}`;
-  panel.querySelector('#mission-instruction').textContent = mission.instruction;
+  const soloInstructions = {
+    grid: 'קראו את הרמז ובחרו את התא שמתאים למפה.',
+    'pick-two': 'התבוננו בתמונות ובחרו בדיוק את שני הפריטים שמופיעים ברמז.',
+    path: 'קראו את רצף השערים ברמז ובחרו שלושה כיוונים במפה.',
+    'shared-board': 'בחרו משמרת פנויה שלא מופיעה ברמז. אי אפשר לבחור משמרת שכבר נתפסה.',
+  };
+  panel.querySelector('#mission-instruction').textContent = solo ? soloInstructions[mission.type] ?? mission.instruction : mission.instruction;
   const terminal = id => make('bdi', id);
-  panel.querySelector('#mission-from').replaceChildren(
+  if (solo) {
+    panel.querySelector('#mission-from').textContent = 'שני המסופים באותו מכשיר. אחרי תשובה נכונה תעברו לתור הבא.';
+    send.textContent = 'בדיקת תשובה';
+  } else panel.querySelector('#mission-from').replaceChildren(
     make('strong', 'הרמז שאת צריכה:'), ' בקשי אותו ממסוף ', terminal(clueFrom), '.'
   );
-  panel.querySelector('#mission-clue h3').replaceChildren(
+  if (solo) panel.querySelector('#mission-clue h3').textContent = `הרמז ממסוף ${clueFrom}`;
+  else panel.querySelector('#mission-clue h3').replaceChildren(
     peerImages ? 'הרמז שאת נותנת: תארי את התמונות למסוף ' : 'הרמז שאת נותנת: הקריאי אותו למסוף ',
     terminal(clueFor)
   );
@@ -242,6 +253,22 @@ export function mountMission(panel, state, role, submit) {
     }
     setText(status, hold || (done ? 'המסוף שלך אישר. מחכות לשאר הצוות.' : sending ? 'ממתינות לאישור מהחדר…' : receipt && !receipt.ok && !hasNewInput ? 'הבחירה לא התקבלה. בדקו את ההנחיה או את הלוח ונסו שוב.' : ''));
     gates();
+  };
+}
+
+export function createSoloVault(seed) {
+  let state = createCampaign(['A', 'B'], seed);
+  let attemptId = 0;
+  const turn = () => state.group.find(role => !Object.hasOwn(state.accepted, role));
+  return {
+    view() { return { state, role: turn(), finished: state.mission === missionCount(state.version) }; },
+    submit(answer) {
+      const role = turn();
+      const next = applyAttempt(state, { senderRole: role, attempt: { mission: state.mission, id: ++attemptId, answer }, liveRoles: state.group }, checkMission);
+      const ok = next.mission !== state.mission || Object.hasOwn(next.accepted, role);
+      state = next;
+      return ok;
+    },
   };
 }
 
