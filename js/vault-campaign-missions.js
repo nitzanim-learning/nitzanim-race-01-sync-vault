@@ -1,5 +1,5 @@
 // Player copy and deterministic role cards for the new vault.
-import { ROLES, vaultPartners } from './vault-campaign-state.js';
+import { CAMPAIGN, LEGACY_CAMPAIGN, SHORT_MISSIONS, ROLES, vaultPartners } from './vault-campaign-state.js';
 
 const cards = [
   {
@@ -106,10 +106,10 @@ const cards = [
   },
 ];
 
-export function missionFor(index) { return cards[index] ?? null; }
+export function missionFor(index, version = CAMPAIGN) { return cards[version === LEGACY_CAMPAIGN ? index : SHORT_MISSIONS[index]] ?? null; }
 
 export function missionView(state) {
-  const mission = missionFor(state.mission);
+  const mission = missionFor(state.mission, state.version);
   if (mission?.type !== 'shared-board') return mission;
   // With N+2 slots and at most two forbidden choices for any device, N
   // devices can always fill the board even if they pick greedily.
@@ -121,7 +121,7 @@ export function missionView(state) {
 }
 
 export function configFor(state, role) {
-  const mission = missionFor(state.mission);
+  const mission = missionFor(state.mission, state.version);
   const i = ROLES.indexOf(role);
   if (!mission || i < 0 || !state.group.includes(role)) return null;
   if (mission.type === 'shared-board') {
@@ -152,7 +152,7 @@ export function roleBrief(state, role) {
 }
 
 export function checkMission(state, role, answer) {
-  const mission = missionFor(state.mission);
+  const mission = missionFor(state.mission, state.version);
   const expected = configFor(state, role)?.[0];
   if (expected === undefined || !mission) return false;
   if (mission.type === 'shared-board') {
