@@ -1,7 +1,10 @@
 // Pure state for the multi-phone vault campaign. Transport and UI are separate.
-export const CAMPAIGN = 3;
+export const CAMPAIGN = 4;
+export const LEGACY_CAMPAIGN = 3;
 export const ROLES = Object.freeze(Array.from('ABCDEFGHIJKLMNOPQRST'));
-export const MISSION_COUNT = 9;
+export const SHORT_MISSIONS = Object.freeze([0, 1, 4, 8]);
+export const MISSION_COUNT = SHORT_MISSIONS.length;
+export const missionCount = (version = CAMPAIGN) => version === LEGACY_CAMPAIGN ? 9 : MISSION_COUNT;
 export const MIN_TERMINALS = 2;
 export const MAX_TERMINALS = ROLES.length;
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -36,17 +39,17 @@ export function vaultPartners(group, role) {
   };
 }
 
-export function createCampaign(group, seed) {
+export function createCampaign(group, seed, version = CAMPAIGN) {
   const roles = normalizeGroup(group);
   if (roles.length < MIN_TERMINALS || !Number.isSafeInteger(seed) || seed < 0) return null;
-  return { version: CAMPAIGN, seed, group: roles, mission: 0, revision: 0, accepted: {}, receipt: {} };
+  return { version, seed, group: roles, mission: 0, revision: 0, accepted: {}, receipt: {} };
 }
 
 export function isCampaign(state) {
-  if (!state || state.version !== CAMPAIGN || !Number.isSafeInteger(state.seed) || state.seed < 0) return false;
+  if (!state || ![CAMPAIGN, LEGACY_CAMPAIGN].includes(state.version) || !Number.isSafeInteger(state.seed) || state.seed < 0) return false;
   const group = normalizeGroup(state.group);
   return group.length >= MIN_TERMINALS && group.every((role, i) => state.group[i] === role) && group.length === state.group.length &&
-    Number.isInteger(state.mission) && state.mission >= 0 && state.mission <= MISSION_COUNT &&
+    Number.isInteger(state.mission) && state.mission >= 0 && state.mission <= missionCount(state.version) &&
     Number.isSafeInteger(state.revision) && state.revision >= 0 &&
     !!state.accepted && typeof state.accepted === 'object' && !Array.isArray(state.accepted) &&
     !!state.receipt && typeof state.receipt === 'object' && !Array.isArray(state.receipt);
@@ -60,7 +63,7 @@ export function vaultGroupPresent(state, activeRoles) {
 // `senderRole` is derived by the transport from the elected device for the role,
 // never from the body of an incoming submission. `check` is mission-specific.
 export function applyAttempt(state, { senderRole, attempt, liveRoles }, check) {
-  if (!isCampaign(state) || !vaultGroupPresent(state, liveRoles) || state.mission === MISSION_COUNT ||
+  if (!isCampaign(state) || !vaultGroupPresent(state, liveRoles) || state.mission === missionCount(state.version) ||
       !state.group.includes(senderRole) || Object.hasOwn(state.accepted, senderRole) ||
       !attempt || attempt.mission !== state.mission || !Number.isSafeInteger(attempt.id) || attempt.id < 1 ||
       attempt.id <= (state.receipt[senderRole]?.id ?? 0) || typeof check !== 'function') return state;
