@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { configFor, missionFor } from '../../js/vault-campaign-missions.js';
-import { MISSION_COUNT, ROLES, vaultPartners } from '../../js/vault-campaign-state.js';
+import { createCampaign, MISSION_COUNT, ROLES, vaultPartners } from '../../js/vault-campaign-state.js';
 
 const stored = 'nitzanim_v1_station01_room_resume';
 const supabase = /^https:\/\/[^/]+\.supabase\.(co|in|com)\//;
@@ -269,4 +269,91 @@ test('an old room is not treated as finished; in-context hints stay quiet until 
   } finally {
     await Promise.all([a, ...peers].map(p => p.context.close()));
   }
+});
+
+
+test('one offline browser plays all four locks, both turns and bonus while official state stays untouched', async ({ browser, baseURL }, info) => {
+  const viewport = info.project.use.viewport;
+  const context = await browser.newContext({ baseURL, viewport, isMobile: viewport.width < 500, hasTouch: viewport.width < 500, reducedMotion: 'reduce' });
+  const writes = [], sockets = [];
+  const seed = 27841;
+  const capture = async (page, name) => {
+    if (process.env.VAULT_SOLO_CAPTURE) await page.screenshot({ path: `/downloads/station01-solo-${name}-${viewport.width}.png`, animations: 'disabled' });
+  };
+  try {
+    await context.routeWebSocket('**/*', ws => { sockets.push(ws.url()); ws.close(); });
+    await context.route('**/*', route => {
+      const r = route.request();
+      if (!['GET','HEAD'].includes(r.method())) writes.push(r.url());
+      return ['GET','HEAD'].includes(r.method()) && new URL(r.url()).origin === new URL(baseURL).origin ? route.continue() : route.abort();
+    });
+    await context.addInitScript(number => {
+      const random = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = input => {
+        if (input instanceof Uint32Array && input.length === 1) { input[0] = number; return input; }
+        return random(input);
+      };
+      sessionStorage.setItem('nitzanim_v5_station01_splash', '1');
+      localStorage.setItem('nitzanim_v1_start_time', String(Date.now() - 5000));
+    }, seed);
+    const page = await context.newPage();
+    await page.goto('./');
+    await expect(page.locator('#create')).toBeEnabled();
+    const official = () => page.evaluate(() => [localStorage.getItem('nitzanim_v1_start_time'), localStorage.getItem('nitzanim_v1_station01_complete'), sessionStorage.getItem('nitzanim_v1_station01_room_resume')]);
+    const before = await official();
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await context.setOffline(true);
+    await expect(page.locator('#create')).toBeDisabled();
+    await page.getByText('בדיקה לבד במכשיר אחד', { exact: true }).click();
+    await page.getByRole('button', { name: 'התחלת בדיקה לבד' }).click();
+    await expect(page.locator('#mission-index')).toHaveText('מנעול 1 מתוך 4');
+    const campaign = createCampaign(['A', 'B'], seed);
+    const options = page.locator('#mission-controls');
+    for (let index = 0; index < MISSION_COUNT; index++) {
+      const model = { ...campaign, mission: index };
+      const mission = missionFor(index);
+      let first;
+      for (const role of model.group) {
+        await expect(page.locator('#mission-role')).toHaveText(`מסוף ${role}`);
+        await expect(page.locator('#mission-clue h3')).toHaveText(`הרמז ממסוף ${role === 'A' ? 'B' : 'A'}`);
+        if (index === 1 && role === 'A') {
+          await expect(page.locator('#mission-clue img')).toHaveCount(2);
+          await expect.poll(() => page.locator('#mission-clue img').evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
+          await capture(page, 'picture');
+        }
+        let [answer] = configFor(model, role);
+        if (index === 0 && role === 'A') {
+          const wrong = mission.options.find(value => value !== answer);
+          await options.locator(`[data-choice=${JSON.stringify(wrong)}]`).click();
+          await page.locator('#mission-submit').click();
+          await expect(page.locator('#mission-status')).toContainText('הבחירה לא התקבלה');
+          await expect(page.locator('#mission-role')).toHaveText('מסוף A');
+        }
+        if (mission.type === 'shared-board') {
+          if (first) await expect(options.locator(`[data-choice=${JSON.stringify(first)}]`)).toBeDisabled();
+          answer = answer.find(option => option !== first);
+          if (!first) first = answer;
+        }
+        await fillSolution(page, mission, answer);
+        await page.locator('#mission-submit').click();
+      }
+    }
+    await expect(page.getByRole('heading', { name: 'בדיקת הכספת הושלמה' })).toBeFocused();
+    await expect(page.locator('#pass')).toHaveCount(0);
+    const practice = page.locator('[data-station-practice="1"]');
+    await practice.locator(':scope > summary').click();
+    await practice.getByRole('button', { name: 'סוללה, אנטנה, מפתח, תיק' }).click();
+    await expect(practice.locator('[data-practice-answer="true"]').first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#simon-panel')).toBeVisible();
+    await expect(page.locator('#race-return-nav a')).toHaveAttribute('href', /#stations-heading$/);
+    await page.getByRole('heading', { name: 'בדיקת הכספת הושלמה' }).evaluate(node => node.scrollIntoView({block: 'center'}));
+    await capture(page, 'finish');
+    expect(await official()).toEqual(before);
+    expect(writes).toEqual([]);
+    expect(sockets).toEqual([]);
+    await page.getByRole('button', { name: 'חזרה למסלול הקבוצתי' }).click();
+    await context.setOffline(false);
+    await expect(page.locator('#create')).toBeEnabled();
+    await expect(page.locator('#room-size')).toHaveValue('3');
+  } finally { await context.close(); }
 });
