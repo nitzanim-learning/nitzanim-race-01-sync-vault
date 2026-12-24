@@ -100,7 +100,7 @@ async function fillSolution(page, mission, answer) {
 }
 
 for (const roles of [3, 4].map(size => ROLES.slice(0,size))) {
-  test(`${roles.length} isolated terminals solve all nine locks over the room wire`, async ({ browser, baseURL }, info) => {
+  test(`${roles.length} isolated terminals solve all four locks over the room wire`, async ({ browser, baseURL }, info) => {
     test.setTimeout(185000);
     const viewport = info.project.use.viewport;
     const bus = broker(), posts = [], phones = [];
@@ -141,7 +141,7 @@ for (const roles of [3, 4].map(size => ROLES.slice(0,size))) {
       await expect(host.locator('#status')).toHaveText(`${roles.length} מתוך ${roles.length} מסופים פעילים`, { timeout: 12000 });
       // Start from a follower to verify the leader routes the request.
       await phones[1].page.locator('#start').click();
-      await expect(host.locator('#mission-index')).toHaveText('מנעול 1 מתוך 9');
+      await expect(host.locator('#mission-index')).toHaveText('מנעול 1 מתוך 4');
       if (process.env.VAULT_CAMPAIGN_SCREENSHOTS) console.log(`started ${roles.length} phones`);
       await screenshot('map', '#mission-clue');
       const wrong = host.locator('#mission-controls button').filter({ hasNotText: configFor(await stateOf(host), 'A')[0] }).first();
@@ -158,7 +158,7 @@ for (const roles of [3, 4].map(size => ROLES.slice(0,size))) {
         await Promise.all(phones.map(async p => {
           await expect(p.page.locator('#active-terminal-id')).toHaveText(p.role);
           expect(await p.page.locator('#active-terminal-id').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(40);
-          await expect(p.page.locator('#mission-index')).toHaveText(`מנעול ${i + 1} מתוך 9`);
+          await expect(p.page.locator('#mission-index')).toHaveText(`מנעול ${i + 1} מתוך 4`);
           await expect(p.page.getByRole('heading', { name: mission.title, exact: true })).toBeVisible();
           const state = await stateOf(p.page);
           expect(state.group).toEqual(roles);
@@ -177,7 +177,7 @@ for (const roles of [3, 4].map(size => ROLES.slice(0,size))) {
         }));
         const state = await stateOf(host);
         if (i === 1) await screenshot('gear', '#mission-clue');
-        if (i === 8) {
+        if (i === MISSION_COUNT - 1) {
           const used = [];
           for (const p of phones) {
             const slots = configFor(state, p.role)[0];
@@ -207,7 +207,7 @@ for (const roles of [3, 4].map(size => ROLES.slice(0,size))) {
           await absent.context.setOffline(false);
           await host.reload();
           await expect(host.locator('#mission-status')).toContainText('המסוף שלך אישר');
-          await expect(host.locator('#mission-index')).toHaveText('מנעול 2 מתוך 9');
+          await expect(host.locator('#mission-index')).toHaveText('מנעול 2 מתוך 4');
         }
         await Promise.all(phones.slice(1).map(async p => {
           await fillSolution(p.page, mission, configFor(state, p.role)[0]);
@@ -223,7 +223,7 @@ for (const roles of [3, 4].map(size => ROLES.slice(0,size))) {
       }
       expect(bus.dropped).toBe(true);
       expect(new Set(bus.topicMessages.filter(msg => msg.kind === 'peer' && msg.role).map(msg => msg.role))).toEqual(new Set(roles));
-      expect(new Set(bus.topicMessages.map(msg => msg.name))).toEqual(new Set([`realtime:nitzanim-vault-v3-${code}`]));
+      expect(new Set(bus.topicMessages.map(msg => msg.name))).toEqual(new Set([`realtime:nitzanim-vault-v4-${code}`]));
       await expect.poll(() => posts.filter(post => post.role === 'A')).toEqual([{ role: 'A', path: '/rest/v1/race_progress', body: { team_name: 'צוות בדיקה מבודד', station: 1 } }]);
       if (roles.length === 4) expect(await host.evaluate(() => window.__vaultOscillators.filter(tone => tone.type === 'sine').length)).toBe(4);
       await screenshot('finish', '#pass');
@@ -255,10 +255,10 @@ test('an old room is not treated as finished; in-context hints stay quiet until 
       await pickRole(p, code);
     }
     await a.page.locator('#start').click();
-    await expect(a.page.locator('#mission-index')).toHaveText('מנעול 1 מתוך 9');
+    await expect(a.page.locator('#mission-index')).toHaveText('מנעול 1 מתוך 4');
     await a.page.clock.install();
     await a.page.locator('#mission-controls button').first().click();
-    await a.page.clock.fastForward(179000);
+    await a.page.clock.fastForward(44000);
     await expect(a.page.locator('#station-hint')).toBeHidden();
     await a.page.clock.fastForward(2000);
     await a.page.locator('#station-hint button').click();

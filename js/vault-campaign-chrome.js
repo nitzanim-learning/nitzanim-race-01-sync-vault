@@ -253,7 +253,7 @@ export function openDemo() {
 export function setupRoomHints(panel, campaignHints) {
   const stages = {
     LOBBY: ['החליטו מי פותחת את החדר. רק היא לוחצת על פתיחת חדר.', 'השאר פותחות את התחנה בטלפונים שלהן ומזינות את הקוד שמופיע אצל מי שפתחה את החדר.'],
-    ROLE_SELECT: ['בדקו שכל אחת בחרה מסוף שונה.', 'לפני שאתן מפעילות את הכספת, בדקו שכל הטלפונים שלכן מופיעים. צריך שלושה או ארבעה מסופים.'],
+    ROLE_SELECT: ['בדקו שכל אחת בחרה מסוף שונה.', 'לפני שאתן מפעילות את הכספת, בדקו שכל הטלפונים שלכן מופיעים. צריך למלא את כל המסופים שבחרתן כשפתחתן את החדר.'],
   };
   const hintsFor = stage => stages[stage] ?? campaignHints?.(stage);
   const block = make('div', ''); block.id = 'station-hint'; block.hidden = true;
@@ -264,7 +264,7 @@ export function setupRoomHints(panel, campaignHints) {
   let timer, step = 0, stage;
   const arm = () => {
     clearTimeout(timer);
-    if (hintsFor(stage) && block.hidden) timer = setTimeout(() => { if (block.isConnected) block.hidden = false; }, 180000);
+    if (hintsFor(stage) && block.hidden) timer = setTimeout(() => { if (block.isConnected) block.hidden = false; }, 45000);
   };
   const sync = () => {
     const next = panel.dataset.stage;

@@ -7,7 +7,7 @@ const groups = Array.from({length: 19}, (_, i) => ROLES.slice(0, i + 2));
 const submit = (state, senderRole, id, answer, liveRoles = state.group) =>
   applyAttempt(state, { senderRole, attempt: { mission: state.mission, id, answer }, liveRoles }, checkMission);
 
-test('nine distinct missions with two procedural hints and peer-only handoffs', () => {
+test('four distinct missions with two procedural hints and peer-only handoffs', () => {
   const unique = new Set();
   for (let mission = 0; mission < MISSION_COUNT; mission++) {
     const card = missionFor(mission);
@@ -32,17 +32,17 @@ test('nine distinct missions with two procedural hints and peer-only handoffs', 
       }
     }
   }
-  assert.equal(unique.size, 9);
+  assert.equal(unique.size, MISSION_COUNT);
 });
 
-test('every room size from 2 to 20 and seed can complete all nine locks cooperatively', () => {
+test('every room size from 2 to 20 and seed can complete all four locks cooperatively', () => {
   for (const group of groups) for (let seed = 0; seed < 4; seed++) {
     let state = createCampaign(group, seed);
     for (let i = 0; i < MISSION_COUNT; i++) {
       assert.equal(state.mission, i);
       for (const role of group) {
         const expected = configFor(state, role)[0];
-        const answer = i === 8 ? expected.find(slot => !Object.values(state.accepted).includes(slot)) : expected;
+        const answer = i === MISSION_COUNT - 1 ? expected.find(slot => !Object.values(state.accepted).includes(slot)) : expected;
         const before = state;
         assert.equal(submit(state, role, 1, answer, group.slice(1)), before);
         state = submit(state, role, 1, answer);
@@ -75,7 +75,7 @@ test('rejects malformed, unauthorized, stale and duplicate attempts without losi
 });
 
 test('shift board rejects a double booking and still leaves another option', () => {
-  let state = { ...createCampaign(ROLES, 0), mission: 8 };
+  let state = { ...createCampaign(ROLES, 0), mission: MISSION_COUNT - 1 };
   state = submit(state, 'A', 1, '13:00');
   state = submit(state, 'B', 1, '13:00');
   assert.deepEqual(state.accepted, { A: '13:00' });
@@ -98,7 +98,7 @@ test('room codes retain room size with four variable letters', () => {
 });
 
 test('20 terminals cannot get stuck on the handover board after any 19 valid claims', () => {
-  let state = { ...createCampaign(ROLES, 44), mission: 8 };
+  let state = { ...createCampaign(ROLES, 44), mission: MISSION_COUNT - 1 };
   assert.equal(missionView(state).options.length,22);
   for (const role of [...ROLES].reverse()) {
     const acceptable = configFor(state, role)[0];
@@ -107,5 +107,25 @@ test('20 terminals cannot get stuck on the handover board after any 19 valid cla
     assert.ok(choice);
     state=submit(state,role,1,choice);
   }
-  assert.equal(state.mission, 9);
+  assert.equal(state.mission, MISSION_COUNT);
+});
+
+test('new rooms use only the four selected locks, while a saved v3 room remains playable', () => {
+  const group=['A','B','C'];
+  const current=createCampaign(group,0);
+  assert.equal(current.version,4);
+  assert.deepEqual(Array.from({length:MISSION_COUNT},(_,i)=>missionFor(i).id),['floor','gear','courier','handover']);
+  assert.equal(missionFor(MISSION_COUNT),null);
+  let old=createCampaign(group,0,3);
+  for(let i=0;i<9;i++){
+    const mission=missionFor(i,old.version);
+    for(const role of group){
+      const options=configFor(old,role)[0];
+      const answer=mission.type==='shared-board'?options.find(x=>!Object.values(old.accepted).includes(x)):options;
+      old=submit(old,role,1,answer);
+    }
+    assert.equal(old.mission,i+1);
+  }
+  assert.equal(old.version,3);
+  assert.equal(submit(old,group[0],2,'extra'),old);
 });

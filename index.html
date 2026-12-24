@@ -70,8 +70,9 @@ html .crew span:not([data-mark]) { color:var(--text); }
 </style><link rel="stylesheet" href="./css/vault-v4.css?v=4"><link rel="stylesheet" href="./css/vault-v5.css?v=5"><link rel="stylesheet" href="./css/vault-campaign.css"><script id="station-content-fallback" type="application/json">{"value":{"title":"ערך ניצנים | סנכרון ואמון","text":"כשכל אחת רואה רק חלק מהתמונה, בונות אמון כשמשתפות את מה שיודעות ומוודאות שכולן מוכנות לפני שממשיכות."},"discussion":"באיזה רגע בתחנה היה לכן הכי קשה לסמוך אחת על השנייה, ומה עשיתן יחד שעזר?"}</script><script type="module">
 import { markStationComplete, replaceStationPanel } from './js/vault-v4.js?v=4';
 import { setupRoomHints, initRaceChrome, reportCompletion, setupTrivia, setupSimon, openDemo, vibrateLock, stampRoute } from './js/vault-campaign-chrome.js';
-import { MISSION_COUNT, ROLES, makeRoomCode } from './js/vault-campaign-state.js';
+import { missionCount, ROLES, makeRoomCode } from './js/vault-campaign-state.js';
 import { createVaultRoom } from './js/vault-campaign-room.js';
+import { missionFor } from './js/vault-campaign-missions.js';
 import { mountMission, campaignHints } from './js/vault-campaign-ui.js';
 var Nt=Object.defineProperty;var xt=(e,t,n)=>()=>{if(n)throw n[0];try{return e&&(t=e(e=0)),t}catch(s){throw n=[s],s}};var Bt=(e,t)=>{for(var n in t)Nt(e,n,{get:t[n],enumerable:!0})};var mt={};Bt(mt,{anonKey:()=>Pn,supabaseUrl:()=>jn});var jn,Pn,bt=xt(()=>{jn="https://dqskpereaqhyyqgpgmkz.supabase.co",Pn="sb_publishable_a5njpQB-JT1mu4XW_8jHSw_cD2bUQ7f"});var Dt=class{constructor(){}static detectEnvironment(){var e;if(typeof WebSocket<"u")return{type:"native",wsConstructor:WebSocket};let t=globalThis;if(typeof globalThis<"u"&&typeof t.WebSocket<"u")return{type:"native",wsConstructor:t.WebSocket};let n=typeof global<"u"?global:void 0;if(n&&typeof n.WebSocket<"u")return{type:"native",wsConstructor:n.WebSocket};if(typeof globalThis<"u"&&typeof t.WebSocketPair<"u"&&typeof globalThis.WebSocket>"u")return{type:"cloudflare",error:"Cloudflare Workers detected. WebSocket clients are not supported in Cloudflare Workers.",workaround:"Use Cloudflare Workers WebSocket API for server-side WebSocket handling, or deploy to a different runtime."};if(typeof globalThis<"u"&&t.EdgeRuntime||typeof navigator<"u"&&!((e=navigator.userAgent)===null||e===void 0)&&e.includes("Vercel-Edge"))return{type:"unsupported",error:"Edge runtime detected (Vercel Edge/Netlify Edge). WebSockets are not supported in edge functions.",workaround:"Use serverless functions or a different deployment target for WebSocket functionality."};let s=globalThis.process;if(s){let r=s.versions;if(r&&r.node)return{type:"unsupported",error:"Node.js detected but native WebSocket not found.",workaround:"Ensure you are running Node.js 22+ or provide a WebSocket implementation via the transport option."}}return{type:"unsupported",error:"Unknown JavaScript runtime without WebSocket support.",workaround:"Ensure you're running in a supported environment (browser, Node.js, Deno) or provide a custom WebSocket implementation."}}static getWebSocketConstructor(){let e=this.detectEnvironment();if(e.wsConstructor)return e.wsConstructor;let t=e.error||"WebSocket not supported in this environment.";throw e.workaround&&(t+=`
 
@@ -146,15 +147,15 @@ void fetch('./data/vault-campaign.json').then(response => response.ok && respons
   }
 }).catch(() => {});
 
-function connect(room, receive, status) {
-  const local = typeof BroadcastChannel === 'function' ? new BroadcastChannel(`nitzanim-vault-campaign-v3-${room}`) : null;
+function connect(room, receive, status, version) {
+  const local = typeof BroadcastChannel === 'function' ? new BroadcastChannel(`nitzanim-vault-campaign-v${version}-${room}`) : null;
   local?.addEventListener('message', event => { if (navigator.onLine) receive(event.data); });
   let socket, channel, subscribed = false, closed = false;
   if (he && de && navigator.onLine) {
     try {
       const endpoint = new URL(he);
       socket = new ht(`${endpoint.origin.replace(/^https/, 'wss')}/realtime/v1`, { params: { apikey: de }, timeout: 4500 });
-      channel = socket.channel(`nitzanim-vault-v3-${room}`, { config: { broadcast: { self: false } } });
+      channel = socket.channel(`nitzanim-vault-v${version}-${room}`, { config: { broadcast: { self: false } } });
       channel.on('broadcast', { event: 'signal' }, ({ payload }) => receive(payload));
       channel.subscribe(result => {
         if (closed) return;
@@ -190,9 +191,10 @@ function lobbyAvailable() {
 function draw(view) {
   lastRoomView = view;
   const { room, capacity, role, state, winners, ready, waiting, online, connection, migrated, ownsRole } = view;
+  const countLocks = missionCount(state?.version);
   const player = state?.group.includes(role) && (ownsRole || !online || !winners[role]);
-  const stage = D() ? 'UNLOCKED' : !room ? 'LOBBY' : player && state.mission < MISSION_COUNT ? `LOCK_${state.mission + 1}` : 'ROLE_SELECT';
-  if (player && state.mission === MISSION_COUNT && !D()) return;
+  const stage = D() ? 'UNLOCKED' : !room ? 'LOBBY' : player && state.mission < countLocks ? `LOCK_${state.mission + 1}` : 'ROLE_SELECT';
+  if (player && state.mission === countLocks && !D()) return;
   const prevStage = currentStage;
   if (currentStage !== stage || currentRole !== role || currentCapacity !== capacity) {
     currentStage = stage;
@@ -239,7 +241,7 @@ function draw(view) {
       window.RaceAssist?.mount(ye, {
         current: () => lastRoomView?.state?.mission === state.mission && lastRoomView.ownsRole && !D() ? state.mission : null,
         advance: async mission => await roomAgent.requestAssist(mission) ? undefined : 'לא התקבל אישור שהחדר התקדם. בדקי את החיבור ואת מספר המנעול לפני ניסיון נוסף.',
-        description: mission => mission === MISSION_COUNT - 1
+        description: mission => mission === countLocks - 1
           ? 'ייפתח המנעול האחרון בכל המסופים, ויוצגו קוד התחנה והאות. לא יתווספו נקודות.'
           : `ייפתח מנעול ${mission + 1} בכל המסופים. לא יתווספו נקודות.`,
       });
@@ -277,9 +279,12 @@ function draw(view) {
     d('#start').disabled = !online || !!state || count !== capacity || !ownsRole;
   }
   if (currentUpdate) currentUpdate(state, ready, waiting, { online, connection, winners });
-  const step = stage === 'UNLOCKED' ? MISSION_COUNT + 1 : stage.startsWith('LOCK_') ? state.mission + 1 : 0;
+  const step = stage === 'UNLOCKED' ? countLocks + 1 : stage.startsWith('LOCK_') ? state.mission + 1 : 0;
   for (const item of document.querySelectorAll('[data-rail]')) {
     const n = Number(item.dataset.rail);
+    const mission = missionFor(n - 1, state?.version);
+    item.hidden = !mission;
+    readout(item.querySelector('.ux-rail-title'), mission?.title ?? '');
     item.toggleAttribute('data-active', n === step);
     item.toggleAttribute('data-done', n < step);
     if (n === step) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
@@ -299,7 +304,7 @@ pt(() => { Se = performance.now(); draw(lastRoomView ?? defaultView); });
 for (const event of ['online', 'offline']) window.addEventListener(event, lobbyAvailable);
 if (D()) { markStationComplete(false); draw(defaultView); }
 else if (!roomAgent.restore()) draw(defaultView);
-setupRoomHints(ye, campaignHints);
+setupRoomHints(ye, stage => campaignHints(stage, lastRoomView?.state?.version));
 initRaceChrome();
 var ee=d("#radar"),k=ee.getContext("2d"),Tt=matchMedia("(prefers-reduced-motion: reduce)").matches,qn=Array.from({length:64},(e,t)=>({angle:t*2.399,dist:30+t*31%122,size:1+t%3,color:t%3?"#77ffcb":"#a0dbff"}));let radarInView=true;
 if("IntersectionObserver" in window)new IntersectionObserver(([entry])=>{radarInView=entry.isIntersecting;},{rootMargin:"48px"}).observe(ee);
@@ -380,19 +385,19 @@ function Pt(e){if(k&&radarInView&&!document.hidden){let t=ee.getBoundingClientRe
     <p data-race-entry-status id="race-entry-status" role="status"></p>
   </details>
 </section>
-<div class="hero"><div class="intro"><p class="eyebrow"><i></i> תדר מבצעי / תיק 01</p><h1>כספת ניצנים<span>פיצוח הליבה</span></h1><p class="sub">תשעה מנעולים חדשים. לכל מסוף יש משימה והנחיה למסוף אחר. רק ביחד תפתחו את הליבה.</p></div><div class="radar" aria-hidden="true"><canvas id="radar"></canvas><div class="corner tl"></div><div class="corner br"></div><small dir="ltr">NIZ / CORE 01</small></div></div>
+<div class="hero"><div class="intro"><p class="eyebrow"><i></i> תדר מבצעי / תיק 01</p><h1>כספת ניצנים<span>פיצוח הליבה</span></h1><p class="sub">ארבעה מנעולים במסלול המרוץ. בכל מנעול נותנות רמז למסוף אחד ומקבלות רמז ממסוף אחר.</p></div><div class="radar" aria-hidden="true"><canvas id="radar"></canvas><div class="corner tl"></div><div class="corner br"></div><small dir="ltr">NIZ / CORE 01</small></div></div>
 <section id="panel" class="panel" aria-label="מסוף משחק"><p>טוענת את מסוף המשחק…</p><div aria-hidden="true" class="station-placeholder"><i></i><i></i></div></section><div id="station-toast" role="status" aria-atomic="true"></div><p id="status" class="status" role="status"></p><details class="route" id="route" data-route-state="loading">
   <summary><span class="route-summary-title"><img src="./assets/route.svg" width="20" height="20" loading="lazy" alt="">מפת המרוץ</span><span id="route-count">טוענת התקדמות…</span></summary>
   <div class="route-body"><p id="route-state" role="status">ההתקדמות נטענת מהדפדפן הזה.</p><ol class="route-items" aria-label="שש תחנות המרוץ"></ol></div>
 </details>
 <div class="v5-greeting"><img src="./assets/nitzi.svg" alt="" width="44" height="44"><p id="race-welcome-text">ניצי כאן. מוכנות לפתוח את הכספת?</p><p id="race-global" hidden></p></div>
-<details class="ux-more"><summary>עוד</summary><div class="rail" aria-label="מצב המנעולים"><div data-rail="1"><span>01</span> מפת התא<span class="ux-rail-status"></span></div><div data-rail="2"><span>02</span> מחסן החירום<span class="ux-rail-status"></span></div><div data-rail="3"><span>03</span> ארכיון האירועים<span class="ux-rail-status"></span></div><div data-rail="4"><span>04</span> תקציב הסוללות<span class="ux-rail-status"></span></div><div data-rail="5"><span>05</span> מסילת השליחים<span class="ux-rail-status"></span></div><div data-rail="6"><span>06</span> חלון ההודעות<span class="ux-rail-status"></span></div><div data-rail="7"><span>07</span> חיבורי המעבדה<span class="ux-rail-status"></span></div><div data-rail="8"><span>08</span> בקרת איכות<span class="ux-rail-status"></span></div><div data-rail="9"><span>09</span> העברת המשמרת<span class="ux-rail-status"></span></div></div><aside class="value-card" aria-labelledby="station-value-title"><strong id="station-value-title"></strong><p id="station-value-text"></p></aside></details></main>
+<details class="ux-more"><summary>עוד</summary><div class="rail" aria-label="מצב המנעולים"><div data-rail="1"><span>01</span> <span class="ux-rail-title">מפת התא</span><span class="ux-rail-status"></span></div><div data-rail="2"><span>02</span> <span class="ux-rail-title">מחסן החירום</span><span class="ux-rail-status"></span></div><div data-rail="3"><span>03</span> <span class="ux-rail-title">ארכיון האירועים</span><span class="ux-rail-status"></span></div><div data-rail="4"><span>04</span> <span class="ux-rail-title">תקציב הסוללות</span><span class="ux-rail-status"></span></div><div data-rail="5"><span>05</span> <span class="ux-rail-title">מסילת השליחים</span><span class="ux-rail-status"></span></div><div data-rail="6"><span>06</span> <span class="ux-rail-title">חלון ההודעות</span><span class="ux-rail-status"></span></div><div data-rail="7"><span>07</span> <span class="ux-rail-title">חיבורי המעבדה</span><span class="ux-rail-status"></span></div><div data-rail="8"><span>08</span> <span class="ux-rail-title">בקרת איכות</span><span class="ux-rail-status"></span></div><div data-rail="9"><span>09</span> <span class="ux-rail-title">העברת המשמרת</span><span class="ux-rail-status"></span></div></div><aside class="value-card" aria-labelledby="station-value-title"><strong id="station-value-title"></strong><p id="station-value-text"></p></aside></details></main>
 <footer><span>ניצנים / יום הנערה</span><span dir="ltr">VAULT TERMINAL · 01</span><button id="help" type="button" class="quiet" aria-label="למדריכות: פתיחת שער אישור">למדריכות</button></footer></div>
 <dialog id="staff-dialog" aria-labelledby="staff-title" aria-describedby="staff-text"><button type="button" class="close quiet" id="staff-close" aria-label="סגירה">×</button><p class="eyebrow">ממשק מדריכה</p><h2 id="staff-title">שער מעבר</h2><p id="staff-text">הזיני את קוד המדריכה כדי לפתוח את תפריט המדריכה.</p><form method="dialog" id="staff-form"><label for="staff-pin">קוד מדריכה</label><input id="staff-pin" inputmode="numeric" type="password" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" dir="ltr"><p id="staff-error" role="alert" hidden>הקוד לא מתאים. נסי שוב.</p><button class="primary">אישור מדריכה</button></form><div id="staff-menu" hidden><p>מה תרצי לעשות?</p><div class="v5-actions"><button class="primary" type="button" id="staff-release">אישור מעבר בפועל</button><button class="quiet" type="button" id="staff-demo-button">מצב הדגמה</button><button class="quiet" type="button" id="staff-menu-close">סגירה</button></div></div></dialog>
 <dialog id="station-demo" aria-labelledby="demo-title"><form method="dialog"><p class="v5-demo-banner" id="demo-title">מצב הדגמה</p><p>ההתקדמות במשחק לא תשתנה.</p><nav id="demo-steps" aria-label="מצבי הדגמה"></nav><h2 id="demo-heading"></h2><p id="demo-copy"></p><p class="readout" id="demo-sample"></p><button class="quiet">סיום הדגמה</button></form></dialog>
 <dialog id="transfer-trivia" aria-labelledby="trivia-title"><h2 id="trivia-title">טריוויה בדרך</h2><p id="trivia-question"></p><p class="readout">עוד <bdi id="trivia-seconds">10</bdi> שניות למעבר</p><div id="trivia-answers" class="v5-actions"></div><p id="trivia-feedback" role="status"></p><button id="trivia-skip" class="primary" type="button">דלגו וחזרו למפת המרוץ</button></dialog>
 <dialog id="discussion-dialog" aria-labelledby="discussion-dialog-title" aria-describedby="discussion-dialog-text"><form method="dialog"><h2 id="discussion-dialog-title">עוצרות לדקה לשיחה</h2><p id="discussion-dialog-text"></p><button class="quiet" autofocus>סגירה</button></form></dialog>
-<template id="lobby"><p class="eyebrow">01 / כספת ניצנים</p><h2>משחקות יחד ב־2 עד 20 טלפונים</h2><p class="ux-now"><strong>מה עושים עכשיו</strong><span>אחת בוחרת את מספר הטלפונים ופותחת חדר. השאר מזינות את קוד החדר בטלפונים שלהן.</span></p>
+<template id="lobby"><p class="eyebrow">01 / כספת ניצנים</p><h2>משחקות יחד ב־2 עד 20 טלפונים</h2><p>כוונו לכ־8 דקות. התחילו בחדר הקבוצה ודלגו על תרגול בזמן המרוץ. אם נתקעתן או התקרבתן ל־10 דקות, פנו למדריכה.</p><p class="ux-now"><strong>מה עושים עכשיו</strong><span>אחת בוחרת את מספר הטלפונים ופותחת חדר. השאר מזינות את קוד החדר בטלפונים שלהן.</span></p>
 <div class="ux-modes">
 <section class="ux-mode" aria-labelledby="ux-room-title"><h3 id="ux-room-title">חדר הקבוצה</h3><label for="room-size">כמה טלפונים יש בקבוצה?</label><select id="room-size"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option></select><p class="readout" id="old-room-notice" hidden>הכספת עברה לגרסה חדשה. פתחו חדר חדש בכל הטלפונים.</p><button class="primary" id="create" type="button">פתיחת חדר</button><form id="room-form" novalidate><label for="room">קוד החדר (5 אותיות באנגלית)</label><div class="join"><input id="room" aria-describedby="room-error" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" maxlength="5" pattern="[A-Za-z]{5}" dir="ltr"><button class="primary">הצטרפות</button></div><p id="room-error" class="ux-requirement" role="status"></p></form><p id="lobby-info" class="readout"></p></section>
 </div><details class="ux-more"><summary>עוד</summary><p id="lobby-description">כל משתתפת פותחת את התחנה בטלפון שלה. אחרי שנכנסתן לאותו החדר, כל אחת בוחרת מסוף אחר.</p></details>
